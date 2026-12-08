@@ -48,3 +48,17 @@ jobs:
         if: failure()
         run: docker compose logs --no-color
       - run: docker compose down -v
+
+  web-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dashboard dependencies
+        working-directory: web
+        run: npm install
+      - name: Build merchant dashboard
+        working-directory: web
+        run: npm run build
