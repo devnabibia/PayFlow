@@ -48,6 +48,8 @@ func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) { writeJSON(w, 200, map[string]string{"status": "ok"}) })
 	mux.HandleFunc("GET /readyz", s.ready)
+	mux.HandleFunc("GET /v1/me", s.currentMerchant)
+	mux.HandleFunc("POST /v1/onboarding", s.onboardMerchant)
 
 	// Merchant API
 	mux.Handle("POST /v1/payments", s.merchant(s.createPayment))
@@ -189,11 +191,16 @@ func (s *Server) merchant(h func(http.ResponseWriter, *http.Request, string)) ht
 			writeErr(w, 401, "unauthorized", "missing bearer token")
 			return
 		}
-		sum := sha256.Sum256([]byte(tok))
 		var id string
-		err := s.DB.QueryRowContext(r.Context(), `SELECT id FROM merchants WHERE api_key_hash=$1`, hex.EncodeToString(sum[:])).Scan(&id)
+		var err error
+		if strings.HasPrefix(tok, "pf_") {
+			sum := sha256.Sum256([]byte(tok))
+			err = s.DB.QueryRowContext(r.Context(), `SELECT id FROM merchants WHERE api_key_hash=$1`, hex.EncodeToString(sum[:])).Scan(&id)
+		} else {
+			id, err = s.merchantByBearer(r.Context(), tok)
+		}
 		if errors.Is(err, sql.ErrNoRows) {
-			writeErr(w, 401, "unauthorized", "invalid api key")
+			writeErr(w, 401, "unauthorized", "invalid API key or merchant login")
 			return
 		}
 		if err != nil {

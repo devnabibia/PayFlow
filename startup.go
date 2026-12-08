@@ -25,13 +25,13 @@ func banner(goos, addr, adminToken string, simulated bool) string {
 	if goos == "windows" {
 		fmt.Fprintf(&b, "  health:       Invoke-RestMethod %s/readyz\n", base)
 		fmt.Fprintf(&b, "  new merchant: Invoke-RestMethod -Method Post -Uri %s/admin/merchants `\n", base)
-		fmt.Fprintf(&b, "                  -Headers @{Authorization='Bearer %s'} `\n", adminToken)
+		fmt.Fprintf(&b, "                  -Headers @{Authorization='Bearer $env:ADMIN_TOKEN'} `\n")
 		fmt.Fprintf(&b, "                  -Body '{\"id\":\"shop\",\"name\":\"My Shop\"}'\n")
 		fmt.Fprintf(&b, "  walkthrough:  .\\scripts\\demo.ps1\n\n")
 		return b.String()
 	}
 	fmt.Fprintf(&b, "  health:       curl %s/readyz\n", base)
-	fmt.Fprintf(&b, "  new merchant: curl -X POST %s/admin/merchants -H 'Authorization: Bearer %s' -d '{\"id\":\"shop\",\"name\":\"My Shop\"}'\n", base, adminToken)
+	fmt.Fprintf(&b, "  new merchant: curl -X POST %s/admin/merchants -H 'Authorization: Bearer $ADMIN_TOKEN' -d '{\"id\":\"shop\",\"name\":\"My Shop\"}'\n", base)
 	fmt.Fprintf(&b, "  walkthrough:  ./scripts/demo.sh\n\n")
 	return b.String()
 }

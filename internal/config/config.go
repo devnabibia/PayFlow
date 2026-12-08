@@ -12,13 +12,15 @@ import (
 )
 
 type Config struct {
-	HTTPAddr       string
-	CORSOrigins    string // comma-separated dashboard origins
-	DatabaseURL    string
-	RedisURL       string // optional; empty disables Redis (Postgres stays source of truth)
-	AdminToken     string
-	CallbackSecret string
-	PublicBaseURL  string // where providers can reach us, e.g. https://abc.ngrok.app
+	HTTPAddr               string
+	CORSOrigins            string // comma-separated dashboard origins
+	SupabaseURL            string
+	SupabasePublishableKey string
+	DatabaseURL            string
+	RedisURL               string // optional; empty disables Redis (Postgres stays source of truth)
+	AdminToken             string
+	CallbackSecret         string
+	PublicBaseURL          string // where providers can reach us, e.g. https://abc.ngrok.app
 
 	Currency string
 	FeeBPS   int64 // fee on collections, basis points (150 = 1.5%)
@@ -59,16 +61,18 @@ type Sim struct {
 
 func Load() Config {
 	return Config{
-		HTTPAddr:       env("HTTP_ADDR", ":8080"),
-		CORSOrigins:    env("CORS_ORIGINS", "*"),
-		DatabaseURL:    env("DATABASE_URL", "postgres://payflow:payflow@localhost:5432/payflow?sslmode=disable"),
-		RedisURL:       env("REDIS_URL", ""),
-		AdminToken:     env("ADMIN_TOKEN", "dev-admin-token"),
-		CallbackSecret: env("CALLBACK_SECRET", "dev-callback-secret"),
-		PublicBaseURL:  strings.TrimRight(env("PUBLIC_BASE_URL", "http://localhost:8080"), "/"),
-		Currency:       env("CURRENCY", "KES"),
-		FeeBPS:         envInt("FEE_BPS", 150),
-		ProviderMode:   env("PROVIDER_MODE", "sim"),
+		HTTPAddr:               env("HTTP_ADDR", ":8080"),
+		CORSOrigins:            env("CORS_ORIGINS", "*"),
+		SupabaseURL:            env("SUPABASE_URL", ""),
+		SupabasePublishableKey: env("SUPABASE_PUBLISHABLE_KEY", ""),
+		DatabaseURL:            env("DATABASE_URL", "postgres://payflow:payflow@localhost:5432/payflow?sslmode=disable"),
+		RedisURL:               env("REDIS_URL", ""),
+		AdminToken:             env("ADMIN_TOKEN", "dev-admin-token"),
+		CallbackSecret:         env("CALLBACK_SECRET", "dev-callback-secret"),
+		PublicBaseURL:          strings.TrimRight(env("PUBLIC_BASE_URL", "http://localhost:8080"), "/"),
+		Currency:               env("CURRENCY", "KES"),
+		FeeBPS:                 envInt("FEE_BPS", 150),
+		ProviderMode:           env("PROVIDER_MODE", "sim"),
 		MPesa: MPesa{
 			BaseURL:        env("MPESA_BASE_URL", "https://sandbox.safaricom.co.ke"),
 			ConsumerKey:    env("MPESA_CONSUMER_KEY", ""),

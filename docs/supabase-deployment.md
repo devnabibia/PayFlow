@@ -63,3 +63,17 @@ Create the first merchant through the protected `POST /admin/merchants` endpoint
 - The Supabase database is the source of truth. Redis is optional.
 - Keep Supabase backups/PITR settings appropriate for the data's importance and the project's plan.
 - Start with simulated payment providers. Do not process real customer funds until the Daraja sandbox and callback flow have been tested end-to-end.
+
+
+## Merchant signup and login
+
+The dashboard uses Supabase Auth for email/password registration and sign-in. Configure these variables:
+
+- Go API (Render): `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`.
+- Dashboard (Render): `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`.
+
+Use the project's publishable key, never its secret/service-role key, in the dashboard. Add the deployed dashboard origin to **Supabase Dashboard → Authentication → URL Configuration → Redirect URLs** so email confirmation links return to PayFlow.
+
+After a user verifies their email and signs in, the dashboard calls `POST /v1/onboarding`. The API validates the session against Supabase Auth, creates one merchant workspace for that Auth user, and returns a unique `pf_` API key once. The database stores only the SHA-256 hash of that key. Subsequent dashboard API calls use the user's short-lived Supabase access token; server-to-server integrations can use the merchant API key.
+
+Public-schema tables have RLS enabled without direct `anon` or `authenticated` policies. Browser clients must use the Go API for payment and merchant data. The Go API uses its trusted PostgreSQL connection, which must remain server-side.
