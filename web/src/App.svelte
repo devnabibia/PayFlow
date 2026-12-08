@@ -16,6 +16,7 @@
   let destination = $state("");
   let reference = $state("");
   let endpointUrl = $state("");
+  let endpointSecret = $state("");
   let endpoints = $state<any[]>([]);
   let deliveries = $state<any[]>([]);
   let merchantLabel = $state("Merchant workspace");
@@ -23,7 +24,7 @@
   async function request(path:string, options:RequestInit={}) {
     const res=await fetch(apiBase+path,{...options,headers:{"Content-Type":"application/json","Authorization":"Bearer "+token,...(options.headers||{})}});
     const body=await res.json().catch(()=>({}));
-    if(!res.ok) throw new Error(body.message || body.error || `Request failed (${res.status})`);
+    if(!res.ok) { const detail=body.error?.message || body.message || (typeof body.error === "string" ? body.error : ""); throw new Error(detail || `Request failed (${res.status})`); }
     return body;
   }
   async function refresh(){
@@ -42,8 +43,18 @@
     } catch(e:any){error=e.message;}
   }
   async function addEndpoint(){
-    try{const result=await request("/v1/webhook-endpoints",{method:"POST",body:JSON.stringify({url:endpointUrl})});endpoints=[result,...endpoints];notice="Webhook endpoint created. Copy its signing secret now.";endpointUrl="";}
+    error="";notice="";endpointSecret="";
+    try{const result=await request("/v1/webhook-endpoints",{method:"POST",body:JSON.stringify({url:endpointUrl})});endpoints=[{...result,secret:undefined},...endpoints];endpointSecret=result.secret||"";notice=endpointSecret?"Endpoint created. Save the signing secret now; it will not be shown again.":"Endpoint created.";endpointUrl="";}
     catch(e:any){error=e.message;}
+  }
+  async function retryDelivery(id:string){
+    error="";notice="";
+    try{await request(`/v1/webhook-deliveries/${id}/retry`,{method:"POST"});notice="Webhook delivery queued for retry.";await refresh();}
+    catch(e:any){error=e.message;}
+  }
+  async function copySecret(){
+    try{await navigator.clipboard.writeText(endpointSecret);notice="Signing secret copied.";}
+    catch{error="Clipboard access was blocked. Select and copy the secret manually."}
   }
   function signOut(){token="";saved=false;payments=[];available=null;sessionStorage.removeItem("payflow_token");page="overview";}
   const money=(n:number)=>new Intl.NumberFormat("en-KE",{style:"currency",currency:"KES"}).format((n||0)/100);
@@ -71,6 +82,7 @@
     {:else}
       {#if error}<div class="alert error">{error}</div>{/if}
       {#if notice}<div class="alert success">{notice}</div>{/if}
+      {#if endpointSecret}<section class="alert success secret-panel"><b>Webhook signing secret — save it now</b><code>{endpointSecret}</code><button class="text-btn" onclick={copySecret}>Copy secret</button></section>{/if}
       {#if page==="overview"}
         <div class="welcome"><div><h2>Your payments, in control.</h2><p>Monitor collections, payouts and settlement activity in one place.</p></div><button class="primary" onclick={()=>page="new"}>＋ New payment</button></div>
         <section class="stats">
@@ -87,7 +99,7 @@
       {:else if page==="webhooks"}
         <section class="panel"><div class="panel-head"><div><h3>Webhook endpoints</h3><p>Receive signed payment lifecycle events.</p></div></div><form class="inline-form" onsubmit={(e)=>{e.preventDefault();addEndpoint();}}><input type="url" bind:value={endpointUrl} placeholder="https://your-domain.com/payflow/webhook" required/><button class="primary" type="submit">Add endpoint</button></form><div class="endpoint-list">{#each endpoints as ep}<div class="endpoint"><span class="endpoint-icon">⌘</span><div><b>{ep.url||ep.endpoint_url||"Webhook endpoint"}</b><small>{ep.id||"Configured endpoint"}</small></div><span class="status">{ep.active===false?"Disabled":"Active"}</span></div>{:else}<p class="empty">No webhook endpoints configured yet.</p>{/each}</div></section>
       {:else}
-        <section class="panel"><div class="panel-head"><div><h3>Webhook deliveries</h3><p>Recent event delivery attempts and their status.</p></div></div><div class="table-wrap"><table><thead><tr><th>EVENT</th><th>STATUS</th><th>ATTEMPTS</th><th>CREATED</th></tr></thead><tbody>{#each deliveries as d}<tr><td><b>{d.event_type||d.event||d.id}</b></td><td><span class="badge" class:good={d.status==="delivered"}>{d.status||"pending"}</span></td><td>{d.attempts??"—"}</td><td>{d.created_at?date(d.created_at):"—"}</td></tr>{:else}<tr><td colspan="4" class="empty">No webhook deliveries found.</td></tr>{/each}</tbody></table></div></section>
+        <section class="panel"><div class="panel-head"><div><h3>Webhook deliveries</h3><p>Recent event delivery attempts and their status.</p></div></div><div class="table-wrap"><table><thead><tr><th>EVENT</th><th>STATUS</th><th>ATTEMPTS</th><th>HTTP</th><th>CREATED</th><th>ACTION</th></tr></thead><tbody>{#each deliveries as d}<tr><td><b>{d.event_type||d.event||d.id}</b></td><td><span class="badge" class:good={d.status==="delivered"}>{d.status||"pending"}</span></td><td>{d.attempts??"—"}</td><td>{d.last_http_status??"—"}</td><td>{d.next_attempt_at?date(d.next_attempt_at):"—"}</td><td>{d.status!=="delivered"?`<button class="text-btn" onclick={()=>retryDelivery(d.id)}>Retry</button>`:"—"}</td></tr>{:else}<tr><td colspan="6" class="empty">No webhook deliveries found.</td></tr>{/each}</tbody></table></div></section>
       {/if}
       <footer>PayFlow · Secure payment infrastructure <span>All amounts displayed in KES</span></footer>
     {/if}
