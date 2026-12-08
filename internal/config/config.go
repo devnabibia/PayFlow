@@ -17,35 +17,35 @@ type Config struct {
 	SupabaseURL            string
 	SupabasePublishableKey string
 	DatabaseURL            string
-	RedisURL       string // optional; empty disables Redis (Postgres stays source of truth)
-	AdminToken     string
-	CallbackSecret string
-	PublicBaseURL  string // where providers can reach us, e.g. https://abc.ngrok.app
+	RedisURL               string // optional; empty disables Redis (Postgres stays source of truth)
+	AdminToken             string
+	CallbackSecret         string
+	PublicBaseURL          string // where providers can reach us, e.g. https://abc.ngrok.app
 
-	Currency string
-	FeeBPS   int64 // fee on collections, basis points (150 = 1.5%)
+	Currency               string
+	FeeBPS                 int64 // fee on collections, basis points (150 = 1.5%)
 
-	ProviderMode string // "sim" (default) or "daraja" for the real M-Pesa sandbox
-	MPesa        MPesa
-	Sim          Sim
+	ProviderMode           string // "sim" (default) or "daraja" for the real M-Pesa sandbox
+	MPesa                  MPesa
+	Sim                    Sim
 
-	RateLimitPerMin int
+	RateLimitPerMin        int
 
-	WebhookMaxAttempts   int
-	AllowPrivateWebhooks bool // permit webhook targets on private IPs (dev only)
+	WebhookMaxAttempts     int
+	AllowPrivateWebhooks   bool // permit webhook targets on private IPs (dev only)
 
-	PollInterval time.Duration
+	PollInterval           time.Duration
 
 	// Scheduled jobs. Reconciliation is off by default: the built-in simulators forget
 	// state on restart, which would raise noise. Turn it on for real providers.
-	InvariantCheckEvery time.Duration
-	ReconEvery          time.Duration
-	RetentionEvery      time.Duration
-	RetentionDays       int
+	InvariantCheckEvery    time.Duration
+	ReconEvery             time.Duration
+	RetentionEvery         time.Duration
+	RetentionDays          int
 
 	// Defence in depth for provider callbacks (the secret URL token is the primary check).
-	CallbackAllowedCIDRs string // comma-separated, e.g. Safaricom's published ranges; empty = allow any
-	TrustXFF             bool   // take the client IP from the LAST X-Forwarded-For entry (only behind a trusted proxy)
+	CallbackAllowedCIDRs   string // comma-separated, e.g. Safaricom's published ranges; empty = allow any
+	TrustXFF               bool   // take the client IP from the LAST X-Forwarded-For entry (only behind a trusted proxy)
 }
 
 type MPesa struct {
@@ -61,42 +61,42 @@ type Sim struct {
 
 func Load() Config {
 	return Config{
-		HTTPAddr:       env("HTTP_ADDR", ":8080"),
-		CORSOrigins:    env("CORS_ORIGINS", "*"),
-		SupabaseURL:            env("SUPABASE_URL", ""),
+		HTTPAddr              : env("HTTP_ADDR", ":8080"),
+		CORSOrigins           : env("CORS_ORIGINS", "*"),
+		SupabaseURL           : env("SUPABASE_URL", ""),
 		SupabasePublishableKey: env("SUPABASE_PUBLISHABLE_KEY", ""),
-		DatabaseURL:    env("DATABASE_URL", "postgres://payflow:payflow@localhost:5432/payflow?sslmode=disable"),
-		RedisURL:       env("REDIS_URL", ""),
-		AdminToken:     env("ADMIN_TOKEN", "dev-admin-token"),
-		CallbackSecret: env("CALLBACK_SECRET", "dev-callback-secret"),
-		PublicBaseURL:  strings.TrimRight(env("PUBLIC_BASE_URL", "http://localhost:8080"), "/"),
-		Currency:       env("CURRENCY", "KES"),
-		FeeBPS:         envInt("FEE_BPS", 150),
-		ProviderMode:   env("PROVIDER_MODE", "sim"),
-		MPesa: MPesa{
+		DatabaseURL           : env("DATABASE_URL", "postgres://payflow:payflow@localhost:5432/payflow?sslmode=disable"),
+		RedisURL              : env("REDIS_URL", ""),
+		AdminToken            : env("ADMIN_TOKEN", "dev-admin-token"),
+		CallbackSecret        : env("CALLBACK_SECRET", "dev-callback-secret"),
+		PublicBaseURL         : strings.TrimRight(env("PUBLIC_BASE_URL", "http://localhost:8080"), "/"),
+		Currency              : env("CURRENCY", "KES"),
+		FeeBPS                : envInt("FEE_BPS", 150),
+		ProviderMode          : env("PROVIDER_MODE", "sim"),
+		MPesa                 : MPesa{
 			BaseURL:        env("MPESA_BASE_URL", "https://sandbox.safaricom.co.ke"),
 			ConsumerKey:    env("MPESA_CONSUMER_KEY", ""),
 			ConsumerSecret: env("MPESA_CONSUMER_SECRET", ""),
 			ShortCode:      env("MPESA_SHORTCODE", "174379"),
 			PassKey:        env("MPESA_PASSKEY", ""),
 		},
-		Sim: Sim{
+		Sim                   : Sim{
 			MinDelay:      time.Duration(envInt("SIM_MIN_DELAY_MS", 300)) * time.Millisecond,
 			MaxDelay:      time.Duration(envInt("SIM_MAX_DELAY_MS", 2000)) * time.Millisecond,
 			FailRate:      envFloat("SIM_FAIL_RATE", 0.10),
 			DuplicateRate: envFloat("SIM_DUPLICATE_RATE", 0.10),
 			DropRate:      envFloat("SIM_DROP_RATE", 0.05),
 		},
-		RateLimitPerMin:      int(envInt("RATE_LIMIT_PER_MIN", 600)),
-		WebhookMaxAttempts:   int(envInt("WEBHOOK_MAX_ATTEMPTS", 10)),
-		AllowPrivateWebhooks: env("ALLOW_PRIVATE_WEBHOOKS", "false") == "true",
-		PollInterval:         time.Duration(envInt("POLL_INTERVAL_MS", 300)) * time.Millisecond,
-		InvariantCheckEvery:  time.Duration(envInt("INVARIANT_CHECK_SECONDS", 300)) * time.Second,
-		ReconEvery:           time.Duration(envInt("RECON_INTERVAL_HOURS", 0)) * time.Hour,
-		RetentionEvery:       time.Duration(envInt("RETENTION_INTERVAL_HOURS", 24)) * time.Hour,
-		RetentionDays:        int(envInt("RETENTION_DAYS", 30)),
-		CallbackAllowedCIDRs: env("CALLBACK_ALLOWED_CIDRS", ""),
-		TrustXFF:             env("TRUST_XFF", "false") == "true",
+		RateLimitPerMin       : int(envInt("RATE_LIMIT_PER_MIN", 600)),
+		WebhookMaxAttempts    : int(envInt("WEBHOOK_MAX_ATTEMPTS", 10)),
+		AllowPrivateWebhooks  : env("ALLOW_PRIVATE_WEBHOOKS", "false") == "true",
+		PollInterval          : time.Duration(envInt("POLL_INTERVAL_MS", 300)) * time.Millisecond,
+		InvariantCheckEvery   : time.Duration(envInt("INVARIANT_CHECK_SECONDS", 300)) * time.Second,
+		ReconEvery            : time.Duration(envInt("RECON_INTERVAL_HOURS", 0)) * time.Hour,
+		RetentionEvery        : time.Duration(envInt("RETENTION_INTERVAL_HOURS", 24)) * time.Hour,
+		RetentionDays         : int(envInt("RETENTION_DAYS", 30)),
+		CallbackAllowedCIDRs  : env("CALLBACK_ALLOWED_CIDRS", ""),
+		TrustXFF              : env("TRUST_XFF", "false") == "true",
 	}
 }
 
