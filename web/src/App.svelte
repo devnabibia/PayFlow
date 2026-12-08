@@ -1,9 +1,20 @@
 <script lang="ts">
   import { onMount } from "svelte";
+  import { createClient } from "@supabase/supabase-js";
   type Payment = { id:string; kind:string; provider:string; amount:number; currency:string; destination:string; reference:string; status:string; created_at:string };
   const apiBase = (import.meta.env.VITE_API_BASE_URL || "http://localhost:8080").replace(/\/$/, "");
+  const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || "";
+  const supabaseKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || "";
+  const supabase = supabaseUrl && supabaseKey ? createClient(supabaseUrl, supabaseKey) : null;
   let token = $state("");
   let saved = $state(false);
+  let authReady = $state(false);
+  let authMode = $state("signup");
+  let email = $state("");
+  let password = $state("");
+  let businessName = $state("");
+  let onboardingRequired = $state(false);
+  let newApiKey = $state("");
   let loading = $state(false);
   let error = $state("");
   let notice = $state("");
@@ -20,18 +31,71 @@
   let endpoints = $state<any[]>([]);
   let deliveries = $state<any[]>([]);
   let merchantLabel = $state("Merchant workspace");
-  onMount(() => { const t=sessionStorage.getItem("payflow_token"); if(t){token=t;saved=true;refresh();} });
+  onMount(() => {
+    if (!supabase) { error = "PayFlow sign-in is not configured yet. Please contact the platform administrator."; authReady = true; return; }
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      token = session?.access_token || "";
+      if (token) queueMicrotask(() => loadMerchant());
+      else { saved = false; onboardingRequired = false; }
+    });
+    (async () => {
+      const { data, error: sessionError } = await supabase.auth.getSession();
+      if (sessionError) error = sessionError.message;
+      token = data.session?.access_token || "";
+      if (token) await loadMerchant();
+      authReady = true;
+    })();
+    return () => subscription.unsubscribe();
+  });
   async function request(path:string, options:RequestInit={}) {
     const res=await fetch(apiBase+path,{...options,headers:{"Content-Type":"application/json","Authorization":"Bearer "+token,...(options.headers||{})}});
     const body=await res.json().catch(()=>({}));
     if(!res.ok) { const detail=body.error?.message || body.message || (typeof body.error === "string" ? body.error : ""); throw new Error(detail || `Request failed (${res.status})`); }
     return body;
   }
+  async function loadMerchant(){
+    if(!token)return;
+    try {
+      const me=await request("/v1/me");
+      onboardingRequired=!me.onboarded;
+      if(me.onboarded){merchantLabel=me.merchant_name||"Merchant workspace";saved=true;await refresh();}
+      else {saved=false;businessName=businessName||"";}
+    } catch(e:any){error=e.message;saved=false;}
+  }
+  async function signUp(){
+    if(!supabase)return;
+    error="";notice="";
+    try {
+      const {data,error:authError}=await supabase.auth.signUp({email,password,options:{data:{business_name:businessName}}});
+      if(authError)throw authError;
+      if(data.session){token=data.session.access_token;await createWorkspace();}
+      else notice="Account created. Check your email to confirm your address, then sign in.";
+    } catch(e:any){error=e.message;}
+  }
+  async function signIn(){
+    if(!supabase)return;
+    error="";notice="";
+    try {
+      const {data,error:authError}=await supabase.auth.signInWithPassword({email,password});
+      if(authError)throw authError;
+      token=data.session.access_token;
+      await loadMerchant();
+    } catch(e:any){error=e.message;}
+  }
+  async function createWorkspace(){
+    error="";notice="";
+    try {
+      const result=await request("/v1/onboarding",{method:"POST",body:JSON.stringify({name:businessName})});
+      newApiKey=result.api_key||"";merchantLabel=result.merchant_name||businessName;saved=true;onboardingRequired=false;
+      notice="Your merchant workspace is ready. Save your API key now; it is shown only once.";
+      await refresh();
+    } catch(e:any){error=e.message;}
+  }
   async function refresh(){
     if(!token)return; loading=true;error="";
     try {
       const [p,b,e,d]=await Promise.all([request("/v1/payments?limit=50"),request("/v1/balance"),request("/v1/webhook-endpoints"),request("/v1/webhook-deliveries?limit=50")]);
-      payments=p.data||[]; available=Number(b.available||0); endpoints=e.data||[]; deliveries=d.data||[]; saved=true;sessionStorage.setItem("payflow_token",token);
+      payments=p.data||[]; available=Number(b.available||0); endpoints=e.data||[]; deliveries=d.data||[]; saved=true;
     } catch(e:any){error=e.message;saved=false;} finally{loading=false;}
   }
   async function createPayment(){
@@ -56,7 +120,7 @@
     try{await navigator.clipboard.writeText(endpointSecret);notice="Signing secret copied.";}
     catch{error="Clipboard access was blocked. Select and copy the secret manually."}
   }
-  function signOut(){token="";saved=false;payments=[];available=null;sessionStorage.removeItem("payflow_token");page="overview";}
+  async function signOut(){if(supabase)await supabase.auth.signOut();token="";saved=false;onboardingRequired=false;payments=[];available=null;newApiKey="";page="overview";}
   const money=(n:number)=>new Intl.NumberFormat("en-KE",{style:"currency",currency:"KES"}).format((n||0)/100);
   const date=(s:string)=>new Date(s).toLocaleString("en-KE",{dateStyle:"medium",timeStyle:"short"});
 </script>
@@ -65,7 +129,7 @@
 <div class="shell">
   <aside class="sidebar">
     <a class="brand" href="/" aria-label="PayFlow home"><span class="brand-mark">P</span><span>payflow<small>PAYMENT OPERATIONS</small></span></a>
-    <div class="workspace"><span class="avatar">M</span><span><b>Merchant workspace</b><small>Live environment</small></span><span class="dot"></span></div>
+    <div class="workspace"><span class="avatar">M</span><span><b>{merchantLabel}</b><small>Live environment</small></span><span class="dot"></span></div>
     <p class="nav-label">WORKSPACE</p>
     <button class:active={page==="overview"} onclick={()=>page="overview"}><span>▦</span> Overview</button>
     <button class:active={page==="payments"} onclick={()=>page="payments"}><span>⇄</span> Payments</button>
@@ -78,10 +142,25 @@
   <main class="main">
     <header class="topbar"><div><span class="eyebrow">MERCHANT CONSOLE</span><h1>{page==="new"?"Create payment":page==="payments"?"Payments":page==="webhooks"?"Webhook endpoints":page==="deliveries"?"Webhook deliveries":"Overview"}</h1></div><div class="top-actions"><span class="status-pill"><i></i> API workspace</span><button class="refresh" onclick={refresh} disabled={!token||loading}>↻ Refresh</button><span class="avatar user">M</span></div></header>
     {#if !saved}
-      <section class="connect card"><div class="connect-icon">⌁</div><span class="eyebrow">CONNECT YOUR ACCOUNT</span><h2>Welcome to PayFlow</h2><p>Enter your merchant API key to securely load your payments, wallet balance and webhook activity.</p><label>Merchant API key</label><input type="password" bind:value={token} placeholder="pf_••••••••••••••••" onkeydown={(e)=>e.key==="Enter"&&refresh()} /><button class="primary full" onclick={refresh} disabled={!token||loading}>{loading?"Connecting…":"Connect workspace →"}</button><small class="hint">Your key is kept in this browser session and is never sent anywhere except your PayFlow API.</small></section>
+      {#if !authReady}
+        <section class="connect card"><div class="connect-icon">⌁</div><h2>Loading PayFlow…</h2><p>Checking your secure session.</p></section>
+      {:else if token && onboardingRequired}
+        <section class="connect card"><div class="connect-icon">＋</div><span class="eyebrow">CREATE YOUR WORKSPACE</span><h2>Set up your business</h2><p>Your login is ready. Add your business name to create its private PayFlow merchant workspace.</p><label>Business name</label><input bind:value={businessName} placeholder="e.g. Acme Stores" maxlength="100" /><button class="primary full" onclick={createWorkspace} disabled={businessName.trim().length<2||loading}>Create merchant workspace →</button><button class="text-btn full" onclick={signOut}>Sign out</button></section>
+      {:else}
+        <section class="connect card"><div class="connect-icon">⌁</div><span class="eyebrow">MERCHANT ACCOUNT</span><h2>{authMode==="signup"?"Create your PayFlow account":"Welcome back"}</h2><p>{authMode==="signup"?"Register your business to get a private merchant workspace and API key.":"Sign in to securely access your merchant workspace."}</p>
+          {#if error}<div class="alert error">{error}</div>{/if}{#if notice}<div class="alert success">{notice}</div>{/if}
+          <label>Email address</label><input type="email" bind:value={email} placeholder="you@company.com" autocomplete="email" />
+          <label>Password</label><input type="password" bind:value={password} placeholder="At least 8 characters" autocomplete={authMode==="signup"?"new-password":"current-password"} onkeydown={(e)=>e.key==="Enter"&&(authMode==="signup"?signUp():signIn())} />
+          {#if authMode==="signup"}<label>Business name</label><input bind:value={businessName} placeholder="e.g. Acme Stores" maxlength="100" />{/if}
+          <button class="primary full" onclick={authMode==="signup"?signUp:signIn} disabled={!email||password.length<8||(authMode==="signup"&&businessName.trim().length<2)}>{authMode==="signup"?"Create account →":"Sign in →"}</button>
+          <button class="text-btn full auth-switch" onclick={()=>{authMode=authMode==="signup"?"signin":"signup";error="";notice="";}}>{authMode==="signup"?"Already registered? Sign in":"New to PayFlow? Create an account"}</button>
+          <small class="hint">Each business gets its own workspace. Your login session is securely managed by Supabase Auth.</small>
+        </section>
+      {/if}
     {:else}
       {#if error}<div class="alert error">{error}</div>{/if}
       {#if notice}<div class="alert success">{notice}</div>{/if}
+      {#if newApiKey}<section class="alert success secret-panel"><b>Your new merchant API key — copy it now</b><code>{newApiKey}</code><button class="text-btn" onclick={async()=>{await navigator.clipboard.writeText(newApiKey);notice="Merchant API key copied.";}}>Copy key</button></section>{/if}
       {#if endpointSecret}<section class="alert success secret-panel"><b>Webhook signing secret — save it now</b><code>{endpointSecret}</code><button class="text-btn" onclick={copySecret}>Copy secret</button></section>{/if}
       {#if page==="overview"}
         <div class="welcome"><div><h2>Your payments, in control.</h2><p>Monitor collections, payouts and settlement activity in one place.</p></div><button class="primary" onclick={()=>page="new"}>＋ New payment</button></div>
