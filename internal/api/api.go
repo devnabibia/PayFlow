@@ -74,7 +74,38 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("POST /admin/sim/{provider}/tamper", s.admin(s.simTamper))
 	mux.Handle("GET /metrics", s.admin(s.metricsHandler))
 
-	return s.logRequests(mux)
+	return s.cors(s.logRequests(mux))
+}
+
+// cors allows the separately hosted merchant dashboard to call the API.
+// Configure CORS_ORIGINS as comma-separated exact origins. A wildcard is for development.
+func (s *Server) cors(next http.Handler) http.Handler {
+	allowed := strings.Split(s.Cfg.CORSOrigins, ",")
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		origin := r.Header.Get("Origin")
+		for _, candidate := range allowed {
+			candidate = strings.TrimSpace(candidate)
+			if candidate == "*" || (candidate != "" && candidate == origin) {
+				if origin != "" {
+					if candidate == "*" {
+						w.Header().Set("Access-Control-Allow-Origin", "*")
+					} else {
+						w.Header().Set("Access-Control-Allow-Origin", origin)
+						w.Header().Add("Vary", "Origin")
+					}
+					w.Header().Set("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+					w.Header().Set("Access-Control-Allow-Headers", "Authorization, Content-Type, Idempotency-Key, X-Request-ID")
+					w.Header().Set("Access-Control-Max-Age", "600")
+				}
+				break
+			}
+		}
+		if r.Method == http.MethodOptions {
+			w.WriteHeader(http.StatusNoContent)
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
 }
 
 // ----------------------------------------------------------- middleware --

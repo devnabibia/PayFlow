@@ -263,3 +263,19 @@ test/               end-to-end tests, Daraja mock, Redis/ops/jobs tests
 .github/workflows/  CI: gofmt, vet, race tests (Postgres+Redis services), docker stack + chaos test
 scripts/            demo.sh, chaos.sh, chaos_burst.py, webhook_receiver.py
 ```
+
+
+## Merchant dashboard
+
+A Svelte 5 + Vite merchant console lives in `web/`. It provides API-key sign-in, balance and payment summaries, payment creation, transaction history, webhook endpoint registration and delivery monitoring.
+
+```powershell
+cd web
+Copy-Item .env.example .env
+npm install
+npm run dev
+```
+
+Set `VITE_API_BASE_URL` to the reachable PayFlow API URL. Configure `CORS_ORIGINS` on the API as a comma-separated list of exact dashboard origins. The default wildcard is intended for local development only.
+
+For Vercel, set the project root directory to `web`, configure `VITE_API_BASE_URL`, and deploy the dashboard separately from the Go API.
