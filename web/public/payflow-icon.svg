@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title">
+<title id="title">PayFlow</title>
+<defs>
+  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#123bdb"/><stop offset="1" stop-color="#07154b"/></linearGradient>
+  <linearGradient id="green" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#72f58b"/><stop offset="1" stop-color="#00d6b5"/></linearGradient>
+  <linearGradient id="card" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#8bd5ff"/><stop offset="1" stop-color="#2874f2"/></linearGradient>
+</defs>
+<rect width="512" height="512" rx="116" fill="url(#bg)"/>
+<path d="M111 365 180 119h160c66 0 105 39 105 94 0 63-47 105-117 105h-91l-13 47z" fill="#fff"/>
+<path d="m242 258 18-65h82c20 0 31 10 31 27s-13 38-40 38z" fill="url(#card)" stroke="#0b246e" stroke-width="12" stroke-linejoin="round"/>
+<path d="M286 179h64c17 0 26 8 29 21l-79 22c-18 5-31-3-31-17 0-13 7-22 17-26z" fill="url(#green)" stroke="#0b246e" stroke-width="10" stroke-linejoin="round"/>
+<circle cx="337" cy="223" r="9" fill="#fff"/>
+<path d="M96 205h103M83 248h86M120 291h63" fill="none" stroke="url(#green)" stroke-width="17" stroke-linecap="round"/>
+<path d="M145 385c118 2 233-31 289-103-15 64-94 119-253 132" fill="none" stroke="url(#green)" stroke-width="15" stroke-linecap="round"/>
+</svg>
