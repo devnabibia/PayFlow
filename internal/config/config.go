@@ -56,7 +56,7 @@ type Sim struct {
 	MinDelay, MaxDelay time.Duration
 	FailRate           float64
 	DuplicateRate      float64
-	DropRate            float64
+	DropRate           float64
 }
 
 func Load() Config {
