@@ -66,7 +66,7 @@
     if(!supabase)return;
     error="";notice="";
     try {
-      const {data,error:authError}=await supabase.auth.signUp({email,password,options:{data:{business_name:businessName}}});
+      const {data,error:authError}=await supabase.auth.signUp({email,password,options:{emailRedirectTo:window.location.origin,data:{business_name:businessName}}});
       if(authError)throw authError;
       if(data.session){token=data.session.access_token;await createWorkspace();}
       else notice="Account created. Check your email to confirm your address, then sign in.";
