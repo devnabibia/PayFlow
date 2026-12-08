@@ -1,7 +1,8 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import { createClient } from "@supabase/supabase-js";
-  type Payment = { id:string; kind:string; provider:string; amount:number; currency:string; destination:string; reference:string; status:string; created_at:string };
+  type Payment = { id:string; kind:string; provider:string; amount:number; fee?:number; currency:string; destination:string; reference:string; description?:string; status:string; provider_ref?:string; provider_receipt?:string; failure_reason?:string; settled_at?:string; created_at:string; updated_at:string };
+  type PaymentEvent = { from?:string; to:string; reason?:string; created_at:string };
   const apiBase = (import.meta.env.VITE_API_BASE_URL || "http://localhost:8080").replace(/\/$/, "");
   const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || "";
   const supabaseKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || "";
@@ -19,6 +20,9 @@
   let error = $state("");
   let notice = $state("");
   let payments = $state<Payment[]>([]);
+  let selectedPayment = $state<Payment | null>(null);
+  let paymentEvents = $state<PaymentEvent[]>([]);
+  let detailLoading = $state(false);
   let available = $state<number | null>(null);
   let page = $state("overview");
   let kind = $state("collection");
@@ -98,6 +102,12 @@
       payments=p.data||[]; available=Number(b.available||0); endpoints=e.data||[]; deliveries=d.data||[]; saved=true;
     } catch(e:any){error=e.message;saved=false;} finally{loading=false;}
   }
+  async function openPayment(id:string){
+    error=""; notice=""; detailLoading=true; selectedPayment=null; paymentEvents=[]; page="detail";
+    try { const result=await request("/v1/payments/"+id); selectedPayment=result.payment||null; paymentEvents=result.events||[]; }
+    catch(e:any){error=e.message;page="payments";}
+    finally{detailLoading=false;}
+  }
   async function createPayment(){
     error="";notice="";
     try {
@@ -140,7 +150,7 @@
     <div class="side-bottom"><div class="secure"><span>✓</span><div><b>Secure by design</b><small>Token-based API access</small></div></div><button class="signout" onclick={signOut}>↪ Sign out</button></div>
   </aside>
   <main class="main">
-    <header class="topbar"><div><span class="eyebrow">MERCHANT CONSOLE</span><h1>{page==="new"?"Create payment":page==="payments"?"Payments":page==="webhooks"?"Webhook endpoints":page==="deliveries"?"Webhook deliveries":"Overview"}</h1></div><div class="top-actions"><span class="status-pill"><i></i> API workspace</span><button class="refresh" onclick={refresh} disabled={!token||loading}>↻ Refresh</button><span class="avatar user">M</span></div></header>
+    <header class="topbar"><div><span class="eyebrow">MERCHANT CONSOLE</span><h1>{page==="new"?"Create payment":page==="payments"?"Payments":page==="webhooks"?"Webhook endpoints":page==="deliveries"?"Webhook deliveries":page==="detail"?"Payment details":"Overview"}</h1></div><div class="top-actions"><span class="status-pill"><i></i> API workspace</span><button class="refresh" onclick={refresh} disabled={!token||loading}>↻ Refresh</button><span class="avatar user">M</span></div></header>
     {#if !saved}
       {#if !authReady}
         <section class="connect card"><div class="connect-icon">⌁</div><h2>Loading PayFlow…</h2><p>Checking your secure session.</p></section>
@@ -170,11 +180,31 @@
           <article class="stat"><div class="stat-head">Successful <span>✓</span></div><strong>{payments.filter(p=>p.status==="succeeded").length}</strong><small>In the loaded activity</small></article>
           <article class="stat"><div class="stat-head">Webhook endpoints <span>⌘</span></div><strong>{endpoints.length}</strong><small>Configured destinations</small></article>
         </section>
-        <section class="panel"><div class="panel-head"><div><h3>Recent payments</h3><p>Your latest payment activity</p></div><button class="text-btn" onclick={()=>page="payments"}>View all →</button></div>{@render PaymentTable({payments, money, date})}</section>
+        <section class="panel"><div class="panel-head"><div><h3>Recent payments</h3><p>Your latest payment activity</p></div><button class="text-btn" onclick={()=>page="payments"}>View all →</button></div>{@render PaymentTable({payments, money, date, openPayment})}</section>
       {:else if page==="new"}
         <section class="panel form-panel"><div class="panel-head"><div><h3>Payment request</h3><p>Create a collection or payout using your merchant account.</p></div></div><form onsubmit={(e)=>{e.preventDefault();createPayment();}}><div class="field-grid"><label>Payment type<select bind:value={kind}><option value="collection">Collection — receive money</option><option value="payout">Payout — send money</option></select></label><label>Provider<select bind:value={provider}><option value="mpesa">M-Pesa</option><option value="bank">Bank</option></select></label><label>Amount (KES)<input type="number" min="1" step="0.01" bind:value={amount} required /></label><label>Destination<input bind:value={destination} placeholder={provider==="mpesa"?"2547XXXXXXXX":"Account / destination"} required /></label><label class="wide">Reference (optional)<input bind:value={reference} maxlength="64" placeholder="Invoice or order reference" /></label></div><div class="form-note">Amounts are sent to the API in minor units (cents). Each request receives a unique idempotency key.</div><button class="primary" type="submit">Submit payment request →</button></form></section>
       {:else if page==="payments"}
-        <section class="panel"><div class="panel-head"><div><h3>All payments</h3><p>Latest 50 transactions for this merchant</p></div><button class="primary small" onclick={()=>page="new"}>＋ New payment</button></div>{@render PaymentTable({payments, money, date})}</section>
+        <section class="panel"><div class="panel-head"><div><h3>All payments</h3><p>Latest 50 transactions for this merchant. Select a payment to inspect its receipt and timeline.</p></div><button class="primary small" onclick={()=>page="new"}>＋ New payment</button></div>{@render PaymentTable({payments, money, date, openPayment})}</section>
+      {:else if page==="detail"}
+        <section class="panel detail-panel">
+          <div class="panel-head"><div><h3>Payment details</h3><p>Provider confirmation, receipt information and the payment audit trail.</p></div><button class="text-btn" onclick={()=>page="payments"}>← Back to payments</button></div>
+          {#if detailLoading}<p class="empty">Loading payment details…</p>
+          {:else if selectedPayment}
+            <div class="detail-summary"><div><span class="eyebrow">AMOUNT</span><strong>{money(selectedPayment.amount)}</strong><small>{selectedPayment.currency} · {selectedPayment.kind}</small></div><span class="badge" class:good={selectedPayment.status==="succeeded"} class:bad={selectedPayment.status==="failed"}>{selectedPayment.status}</span></div>
+            <div class="detail-grid">
+              <div><small>Payment ID</small><b>{selectedPayment.id}</b></div><div><small>Provider</small><b>{selectedPayment.provider}</b></div>
+              <div><small>Customer / destination</small><b>{selectedPayment.destination||"—"}</b></div><div><small>Merchant reference</small><b>{selectedPayment.reference||"—"}</b></div>
+              <div><small>Provider request reference</small><b>{selectedPayment.provider_ref||"Not available"}</b></div><div><small>Created</small><b>{date(selectedPayment.created_at)}</b></div>
+              <div><small>Last updated</small><b>{date(selectedPayment.updated_at)}</b></div><div><small>Settled</small><b>{selectedPayment.settled_at?date(selectedPayment.settled_at):"Not settled"}</b></div>
+              <div><small>Processing fee</small><b>{money(selectedPayment.fee||0)}</b></div><div><small>Provider receipt</small><b class="receipt-value">{selectedPayment.provider_receipt||"Awaiting provider receipt"}</b></div>
+            </div>
+            {#if selectedPayment.failure_reason}<div class="alert error">Failure reason: {selectedPayment.failure_reason}</div>{/if}
+            {#if selectedPayment.description}<p class="detail-description">{selectedPayment.description}</p>{/if}
+            <div class="timeline-heading"><h3>Payment timeline</h3><p>Recorded state transitions from PayFlow's payment audit log.</p></div>
+            <div class="timeline">{#each paymentEvents as event}<div class="timeline-item"><span class="timeline-dot" class:timeline-success={event.to==="succeeded"} class:timeline-failed={event.to==="failed"}></span><div><b>{event.from?event.from+" → ":""}{event.to}</b><small>{event.reason||"Status updated"} · {date(event.created_at)}</small></div></div>{:else}<p class="empty">No timeline events are available for this payment.</p>{/each}</div>
+            <button class="secondary-action" onclick={()=>openPayment(selectedPayment!.id)}>↻ Refresh payment status</button>
+          {:else}<p class="empty">Payment details could not be loaded.</p>{/if}
+        </section>
       {:else if page==="webhooks"}
         <section class="panel"><div class="panel-head"><div><h3>Webhook endpoints</h3><p>Receive signed payment lifecycle events.</p></div></div><form class="inline-form" onsubmit={(e)=>{e.preventDefault();addEndpoint();}}><input type="url" bind:value={endpointUrl} placeholder="https://your-domain.com/payflow/webhook" required/><button class="primary" type="submit">Add endpoint</button></form><div class="endpoint-list">{#each endpoints as ep}<div class="endpoint"><span class="endpoint-icon">⌘</span><div><b>{ep.url||ep.endpoint_url||"Webhook endpoint"}</b><small>{ep.id||"Configured endpoint"}</small></div><span class="status">{ep.active===false?"Disabled":"Active"}</span></div>{:else}<p class="empty">No webhook endpoints configured yet.</p>{/each}</div></section>
       {:else}
@@ -185,6 +215,6 @@
   </main>
 </div>
 
-{#snippet PaymentTable({payments,money,date}:{payments:Payment[],money:(n:number)=>string,date:(s:string)=>string})}
-  <div class="table-wrap"><table><thead><tr><th>PAYMENT</th><th>TYPE</th><th>PROVIDER</th><th>AMOUNT</th><th>STATUS</th><th>CREATED</th></tr></thead><tbody>{#each payments as p}<tr><td><b>{p.reference||p.id.slice(0,12)}</b><small>{p.id.slice(0,18)}</small></td><td>{p.kind}</td><td>{p.provider}</td><td class="amount">{money(p.amount)}</td><td><span class="badge" class:good={p.status==="succeeded"} class:bad={p.status==="failed"}>{p.status}</span></td><td>{date(p.created_at)}</td></tr>{:else}<tr><td colspan="6" class="empty">No payments yet. Create your first payment request.</td></tr>{/each}</tbody></table></div>
+{#snippet PaymentTable({payments,money,date,openPayment}:{payments:Payment[],money:(n:number)=>string,date:(s:string)=>string,openPayment:(id:string)=>void})}
+  <div class="table-wrap"><table><thead><tr><th>PAYMENT</th><th>TYPE</th><th>PROVIDER</th><th>AMOUNT</th><th>STATUS</th><th>CREATED</th></tr></thead><tbody>{#each payments as p}<tr><td><button class="payment-link" onclick={()=>openPayment(p.id)}>{p.reference||p.id.slice(0,12)}</button><small>{p.id.slice(0,18)}</small></td><td>{p.kind}</td><td>{p.provider}</td><td class="amount">{money(p.amount)}</td><td><span class="badge" class:good={p.status==="succeeded"} class:bad={p.status==="failed"}>{p.status}</span></td><td>{date(p.created_at)}</td></tr>{:else}<tr><td colspan="6" class="empty">No payments yet. Create your first payment request.</td></tr>{/each}</tbody></table></div>
 {/snippet}
