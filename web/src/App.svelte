@@ -99,7 +99,7 @@
     if(!token)return; loading=true;error="";
     try {
       const [p,b,e,d]=await Promise.all([request("/v1/payments?limit=50"),request("/v1/balance"),request("/v1/webhook-endpoints"),request("/v1/webhook-deliveries?limit=50")]);
-      payments=p.data||[]; available=Number(b.available||0); endpoints=e.data||[]; deliveries=d.data||[]; saved=true;
+      payments=p.data||[]; available=Number(b.available?.KES??0); endpoints=e.data||[]; deliveries=d.data||[]; saved=true;
     } catch(e:any){error=e.message;saved=false;} finally{loading=false;}
   }
   async function openPayment(id:string){
