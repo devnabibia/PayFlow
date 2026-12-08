@@ -138,7 +138,7 @@
 <svelte:head><title>PayFlow — Merchant Console</title></svelte:head>
 <div class="shell">
   <aside class="sidebar">
-    <a class="brand" href="/" aria-label="PayFlow home"><span class="brand-mark">P</span><span>payflow<small>PAYMENT OPERATIONS</small></span></a>
+    <a class="brand" href="/" aria-label="PayFlow home"><img class="brand-mark" src="/payflow-icon.svg" alt="" /><span>payflow<small>PAYMENT OPERATIONS</small></span></a>
     <div class="workspace"><span class="avatar">M</span><span><b>{merchantLabel}</b><small>Live environment</small></span><span class="dot"></span></div>
     <p class="nav-label">WORKSPACE</p>
     <button class:active={page==="overview"} onclick={()=>page="overview"}><span>▦</span> Overview</button>
