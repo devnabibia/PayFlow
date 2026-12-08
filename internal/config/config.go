@@ -14,6 +14,8 @@ import (
 type Config struct {
 	HTTPAddr       string
 	CORSOrigins    string // comma-separated dashboard origins
+	SupabaseURL string
+	SupabasePublishableKey string
 	DatabaseURL    string
 	RedisURL       string // optional; empty disables Redis (Postgres stays source of truth)
 	AdminToken     string
@@ -61,6 +63,8 @@ func Load() Config {
 	return Config{
 		HTTPAddr:       env("HTTP_ADDR", ":8080"),
 		CORSOrigins:    env("CORS_ORIGINS", "*"),
+		SupabaseURL: env("SUPABASE_URL", ""),
+		SupabasePublishableKey: env("SUPABASE_PUBLISHABLE_KEY", ""),
 		DatabaseURL:    env("DATABASE_URL", "postgres://payflow:payflow@localhost:5432/payflow?sslmode=disable"),
 		RedisURL:       env("REDIS_URL", ""),
 		AdminToken:     env("ADMIN_TOKEN", "dev-admin-token"),
