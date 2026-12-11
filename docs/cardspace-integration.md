@@ -4,7 +4,7 @@
 
 The PayFlow merchant dashboard includes a **Cards & Wallet** navigation entry that opens the separately hosted Cardspace application. Configure the frontend build variable:
 
-`VITE_CARDSPACE_URL=https://your-cardspace-domain.example`
+`VITE_CARDSPACE_URL=https://card-application-api-production.up.railway.app`
 
 The value is a public HTTPS origin for the Cardspace Go application. It is a Vite build-time variable; changing it requires rebuilding and redeploying the PayFlow dashboard.
 
@@ -20,7 +20,7 @@ The value is a public HTTPS origin for the Cardspace Go application. It is a Vit
 
 ## Deployment sequence
 
-1. Deploy the Cardspace Go service from the `go-backend` directory with its own MySQL database and a strong `JWT_SECRET`.
+1. Cardspace is already deployed on Railway at `https://card-application-api-production.up.railway.app`, backed by its own Railway MySQL 8 database and a persistent volume.
 2. Configure Cardspace's exact production `CORS_ORIGIN` and HTTPS domain.
 3. Set `VITE_CARDSPACE_URL` in the PayFlow dashboard build environment.
 4. Rebuild the PayFlow dashboard and verify that the Cards & Wallet entry opens Cardspace.
