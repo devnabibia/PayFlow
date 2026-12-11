@@ -2,8 +2,9 @@
   type Props = {
     perform: (method: string, path: string, body?: unknown, idempotencyKey?: string) => Promise<any>;
     onRefresh: () => Promise<void>;
+    cards: any[];
   };
-  let { perform, onRefresh }: Props = $props();
+  let { perform, onRefresh, cards }: Props = $props();
   let recipient = $state("");
   let amount = $state("100");
   let memo = $state("");
@@ -78,12 +79,12 @@
     </form>
     <div class="cs-panel cs-manage">
       <h4>Card status</h4><p>Activate or deactivate one of your Cardspace cards below.</p>
-      <p class="cs-muted">Use the action beside a card in the card list.</p>
+      {#each cards as card}<div class="cs-card-row"><span><b>{card.label}</b><small>{card.card_no} · {card.status}</small></span><button type="button" class="cs-secondary" onclick={()=>changeCardStatus(card.id,card.status==="ACTIVE")} disabled={busy}>{card.status==="ACTIVE"?"Deactivate":"Activate"}</button></div>{:else}<p class="cs-muted">No Cardspace cards are linked yet.</p>{/each}
       <button type="button" class="cs-secondary" onclick={markAllRead} disabled={busy}>Mark all notifications read</button>
     </div>
   </div>
 </section>
 
 <style>
-  .cs-actions{margin:20px 0}.cs-heading{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:14px}.cs-kicker{font-size:10px;letter-spacing:.14em;font-weight:800;color:#64748b}.cs-heading h3{font-size:18px;margin:5px 0}.cs-heading p,.cs-panel p{font-size:12px;color:#64748b;margin:5px 0 13px}.cs-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.cs-panel{border:1px solid #e2e8f0;border-radius:14px;padding:16px;background:#fff;display:flex;flex-direction:column;gap:9px}.cs-panel h4{font-size:14px;margin:0}.cs-panel label{font-size:12px;font-weight:650;display:flex;flex-direction:column;gap:6px}.cs-panel input{width:100%;border:1px solid #cbd5e1;border-radius:8px;padding:10px;font:inherit;font-size:13px;background:#fff;color:#0f172a}.cs-panel button{border:0;border-radius:8px;padding:10px 13px;background:#0f172a;color:#fff;font-weight:700;font-size:12px;cursor:pointer;margin-top:3px}.cs-panel button:disabled{opacity:.5;cursor:not-allowed}.cs-panel .cs-secondary{background:#e2e8f0;color:#0f172a}.cs-muted{margin-top:auto!important}.cs-alert{border-radius:9px;padding:10px 12px;font-size:12px}.cs-error{background:#fef2f2;color:#991b1b}.cs-success{background:#ecfdf5;color:#065f46}@media(max-width:760px){.cs-grid{grid-template-columns:1fr}}
+  .cs-actions{margin:20px 0}.cs-heading{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:14px}.cs-kicker{font-size:10px;letter-spacing:.14em;font-weight:800;color:#64748b}.cs-heading h3{font-size:18px;margin:5px 0}.cs-heading p,.cs-panel p{font-size:12px;color:#64748b;margin:5px 0 13px}.cs-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.cs-panel{border:1px solid #e2e8f0;border-radius:14px;padding:16px;background:#fff;display:flex;flex-direction:column;gap:9px}.cs-panel h4{font-size:14px;margin:0}.cs-panel label{font-size:12px;font-weight:650;display:flex;flex-direction:column;gap:6px}.cs-panel input{width:100%;border:1px solid #cbd5e1;border-radius:8px;padding:10px;font:inherit;font-size:13px;background:#fff;color:#0f172a}.cs-panel button{border:0;border-radius:8px;padding:10px 13px;background:#0f172a;color:#fff;font-weight:700;font-size:12px;cursor:pointer;margin-top:3px}.cs-panel button:disabled{opacity:.5;cursor:not-allowed}.cs-panel .cs-secondary{background:#e2e8f0;color:#0f172a}.cs-muted{margin-top:auto!important}.cs-card-row{display:flex;justify-content:space-between;align-items:center;gap:10px;border-top:1px solid #e2e8f0;padding-top:9px}.cs-card-row span{display:flex;flex-direction:column;gap:3px}.cs-card-row small{font-size:11px;color:#64748b}.cs-alert{border-radius:9px;padding:10px 12px;font-size:12px}.cs-error{background:#fef2f2;color:#991b1b}.cs-success{background:#ecfdf5;color:#065f46}@media(max-width:760px){.cs-grid{grid-template-columns:1fr}}
 </style>
