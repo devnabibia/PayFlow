@@ -67,7 +67,7 @@ func Load() Config {
 		CORSOrigins:            env("CORS_ORIGINS", "*"),
 		SupabaseURL:            env("SUPABASE_URL", ""),
 		SupabasePublishableKey: env("SUPABASE_PUBLISHABLE_KEY", ""),
-		CardspaceURL: strings.TrimRight(env("CARDSPACE_URL", "https://card-application-api-production.up.railway.app"), "/"),
+		CardspaceURL:            strings.TrimRight(env("CARDSPACE_URL", "https://card-application-api-production.up.railway.app"), "/"),
 		CardspaceServiceSecret: env("CARDSPACE_SERVICE_SECRET", ""),
 		DatabaseURL:            env("DATABASE_URL", "postgres://payflow:payflow@localhost:5432/payflow?sslmode=disable"),
 		RedisURL:               env("REDIS_URL", ""),
