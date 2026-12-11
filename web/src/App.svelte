@@ -4,7 +4,6 @@
   type Payment = { id:string; kind:string; provider:string; amount:number; fee?:number; currency:string; destination:string; reference:string; description?:string; status:string; provider_ref?:string; provider_receipt?:string; failure_reason?:string; settled_at?:string; created_at:string; updated_at:string };
   type PaymentEvent = { from?:string; to:string; reason?:string; created_at:string };
   const apiBase = (import.meta.env.VITE_API_BASE_URL || "http://localhost:8080").replace(/\/$/, "");
-  const cardspaceUrl = (import.meta.env.VITE_CARDSPACE_URL || "https://card-application-api-production.up.railway.app").trim().replace(/\/$/, "");
   const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || "";
   const supabaseKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || "";
   const supabase = supabaseUrl && supabaseKey ? createClient(supabaseUrl, supabaseKey) : null;
@@ -25,6 +24,8 @@
   let paymentEvents = $state<PaymentEvent[]>([]);
   let detailLoading = $state(false);
   let available = $state<number | null>(null);
+  let cardspaceDashboard = $state<any | null>(null);
+  let cardspaceLoading = $state(false);
   let page = $state("overview");
   let kind = $state("collection");
   let provider = $state("mpesa");
@@ -103,6 +104,13 @@
       payments=p.data||[]; available=Number(b.available?.KES??0); endpoints=e.data||[]; deliveries=d.data||[]; saved=true;
     } catch(e:any){error=e.message;saved=false;} finally{loading=false;}
   }
+  async function loadCardspace(){
+    if(!token)return;
+    cardspaceLoading=true;
+    try { cardspaceDashboard=await request("/v1/cardspace/dashboard"); }
+    catch(e:any){error=e.message;}
+    finally{cardspaceLoading=false;}
+  }
   async function openPayment(id:string){
     error=""; notice=""; detailLoading=true; selectedPayment=null; paymentEvents=[]; page="detail";
     try { const result=await request("/v1/payments/"+id); selectedPayment=result.payment||null; paymentEvents=result.events||[]; }
@@ -145,7 +153,7 @@
     <button class:active={page==="overview"} onclick={()=>page="overview"}><span>▦</span> Overview</button>
     <button class:active={page==="payments"} onclick={()=>page="payments"}><span>⇄</span> Payments</button>
     <button class:active={page==="new"} onclick={()=>page="new"}><span>＋</span> New payment</button>
-    <button class:active={page==="cards"} onclick={()=>page="cards"}><span>▣</span> Cards & Wallet</button>
+    <button class:active={page==="cards"} onclick={()=>{page="cards";loadCardspace();}}><span>▣</span> Cards & Wallet</button>
     <p class="nav-label">DEVELOPERS</p>
     <button class:active={page==="webhooks"} onclick={()=>page="webhooks"}><span>⌘</span> Webhooks</button>
     <button class:active={page==="deliveries"} onclick={()=>page="deliveries"}><span>↗</span> Deliveries</button>
@@ -188,23 +196,20 @@
       {:else if page==="payments"}
         <section class="panel"><div class="panel-head"><div><h3>All payments</h3><p>Latest 50 transactions for this merchant. Select a payment to inspect its receipt and timeline.</p></div><button class="primary small" onclick={()=>page="new"}>＋ New payment</button></div>{@render PaymentTable({payments, money, date, openPayment})}</section>
       {:else if page==="cards"}
-        <div class="welcome"><div><h2>Cards and everyday wallet tools.</h2><p>Access Cardspace from your PayFlow navigation without mixing the two financial ledgers.</p></div>{#if cardspaceUrl}<a class="primary" href={cardspaceUrl} target="_blank" rel="noopener noreferrer">Open Cardspace ↗</a>{:else}<span class="badge">Service URL not configured</span>{/if}</div>
-        <section class="stats">
-          <article class="stat"><div class="stat-head">Card controls <span>▣</span></div><strong>Manage</strong><small>View, activate and deactivate your cards in Cardspace.</small></article>
-          <article class="stat"><div class="stat-head">Spending controls <span>⌁</span></div><strong>Set limits</strong><small>Review card limits and approval requests.</small></article>
-          <article class="stat"><div class="stat-head">Wallet activity <span>⇄</span></div><strong>Track</strong><small>Review Cardspace wallet transfers and statements.</small></article>
-          <article class="stat"><div class="stat-head">Account security <span>✓</span></div><strong>Protect</strong><small>Use Cardspace security settings and notifications.</small></article>
-        </section>
-        <section class="panel">
-          <div class="panel-head"><div><h3>Cardspace service</h3><p>Card management and wallet services are provided by the separate Cardspace application.</p></div></div>
-          {#if cardspaceUrl}
-            <p class="form-note">Open Cardspace in a new tab and sign in with your Cardspace account. Your PayFlow session is not shared with Cardspace yet.</p>
-            <a class="primary" href={cardspaceUrl} target="_blank" rel="noopener noreferrer">Continue to Cardspace →</a>
-          {:else}
-            <div class="alert error">Cardspace has not been connected to this dashboard yet. Set <code>VITE_CARDSPACE_URL</code> to the public HTTPS URL of the Cardspace Go service, then rebuild the dashboard.</div>
-          {/if}
-          <div class="form-note">Important: Cardspace wallet transfers remain within Cardspace. PayFlow payment collections, payouts and ledger entries remain in PayFlow. This navigation integration does not combine balances or move money between the two systems.</div>
-        </section>
+        <div class="welcome"><div><h2>Your Cardspace account.</h2><p>It uses your verified PayFlow identity. There is no separate Cardspace sign-up or sign-in.</p></div><button class="refresh" onclick={loadCardspace} disabled={cardspaceLoading}>↻ Refresh Cardspace</button></div>
+        {#if cardspaceLoading && !cardspaceDashboard}<section class="panel"><p class="empty">Preparing your Cardspace account…</p></section>
+        {:else if cardspaceDashboard}
+          <section class="stats">
+            <article class="stat"><div class="stat-head">Cardspace wallet <span>◉</span></div><strong>{new Intl.NumberFormat("en-KE",{style:"currency",currency:"KES"}).format(cardspaceDashboard.wallet?.balance||0)}</strong><small>{cardspaceDashboard.wallet?.frozen?"Wallet frozen":"Wallet active"} · Cardspace ledger</small></article>
+            <article class="stat"><div class="stat-head">Cards <span>▣</span></div><strong>{cardspaceDashboard.cards?.length||0}</strong><small>Cards linked to your PayFlow identity</small></article>
+            <article class="stat"><div class="stat-head">Unread notifications <span>♢</span></div><strong>{cardspaceDashboard.notifications?.unread_count||0}</strong><small>Cardspace account alerts</small></article>
+            <article class="stat"><div class="stat-head">Account link <span>✓</span></div><strong>Connected</strong><small>Single PayFlow sign-in</small></article>
+          </section>
+          <section class="panel"><div class="panel-head"><div><h3>Your cards</h3><p>Card records managed by Cardspace.</p></div></div><div class="table-wrap"><table><thead><tr><th>CARD</th><th>NUMBER</th><th>STATUS</th><th>CREATED</th></tr></thead><tbody>{#each cardspaceDashboard.cards||[] as card}<tr><td><b>{card.label}</b></td><td>{card.card_no}</td><td><span class="badge" class:good={card.status==="ACTIVE"}>{card.status}</span></td><td>{date(card.created_at)}</td></tr>{:else}<tr><td colspan="4" class="empty">No cards are available on this account yet.</td></tr>{/each}</tbody></table></div></section>
+          <section class="panel"><div class="panel-head"><div><h3>Wallet activity</h3><p>Recent Cardspace transfers. These are separate from PayFlow payment collections and payouts.</p></div></div><div class="table-wrap"><table><thead><tr><th>REFERENCE</th><th>DIRECTION</th><th>COUNTERPARTY</th><th>AMOUNT</th><th>STATUS</th><th>DATE</th></tr></thead><tbody>{#each cardspaceDashboard.transfers||[] as transfer}<tr><td><b>{transfer.reference}</b></td><td>{transfer.direction}</td><td>{transfer.counterparty}</td><td class="amount">{new Intl.NumberFormat("en-KE",{style:"currency",currency:transfer.currency||"KES"}).format(transfer.amount||0)}</td><td><span class="badge" class:good={transfer.status==="POSTED"}>{transfer.status}</span></td><td>{date(transfer.created_at)}</td></tr>{:else}<tr><td colspan="6" class="empty">No Cardspace wallet transfers yet.</td></tr>{/each}</tbody></table></div></section>
+          <section class="panel"><div class="panel-head"><div><h3>Notifications</h3><p>Recent security and wallet notifications.</p></div></div><div class="endpoint-list">{#each cardspaceDashboard.notifications?.items||[] as item}<div class="endpoint"><span class="endpoint-icon">♢</span><div><b>{item.title}</b><small>{item.message} · {date(item.created_at)}</small></div><span class="status">{item.read_at?"Read":"Unread"}</span></div>{:else}<p class="empty">No Cardspace notifications yet.</p>{/each}</div></section>
+          <p class="form-note">Your PayFlow login is the identity used by Cardspace. Cardspace wallet funds remain in its own ledger; they are not added to the PayFlow merchant balance.</p>
+        {:else}<section class="panel"><p class="empty">Cardspace data is not available. Try refreshing, or contact support if the issue continues.</p></section>{/if}
       {:else if page==="detail"}
         <section class="panel detail-panel">
           <div class="panel-head"><div><h3>Payment details</h3><p>Provider confirmation, receipt information and the payment audit trail.</p></div><button class="text-btn" onclick={()=>page="payments"}>← Back to payments</button></div>
