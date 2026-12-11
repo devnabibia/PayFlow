@@ -17,6 +17,7 @@ import (
 type supabaseUser struct {
 	ID    string `json:"id"`
 	Email string `json:"email"`
+	EmailConfirmedAt string `json:"email_confirmed_at"`
 }
 
 func (s *Server) authenticatedUser(ctx context.Context, token string) (*supabaseUser, error) {
