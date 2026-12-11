@@ -6,8 +6,31 @@
   };
   let { perform, refreshKey, businessName }: Props = $props();
   let payments = $state<any[]>([]);
+  let allMerchantPayments = $state<any[]>([]);
   let loading = $state(true);
   let failure = $state("");
+
+  const summaries = $derived.by(() => {
+    const now = new Date();
+    const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const weekStart = new Date(todayStart);
+    const mondayOffset = (todayStart.getDay() + 6) % 7;
+    weekStart.setDate(weekStart.getDate() - mondayOffset);
+    const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+    const periods = [
+      { label: "Today", start: todayStart },
+      { label: "This week", start: weekStart },
+      { label: "This month", start: monthStart }
+    ];
+    return periods.map((period) => {
+      const rows = allMerchantPayments.filter((item) => {
+        const created = new Date(item.created_at);
+        return !Number.isNaN(created.getTime()) && created >= period.start && created <= now;
+      });
+      const total = rows.reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
+      return { ...period, count: rows.length, total, average: rows.length ? total / rows.length : 0 };
+    });
+  });
 
   $effect(() => {
     refreshKey;
@@ -18,9 +41,10 @@
       .then((result) => {
         if (!active) return;
         const rows = Array.isArray(result) ? result : result?.items || [];
-        payments = rows
+        allMerchantPayments = rows
           .filter((item: any) => item.direction === "RECEIVED" && /^Merchant payment(?::|$)/i.test(item.memo || "") && item.status === "POSTED")
-          .slice(0, 10);
+          .filter((item: any) => !Number.isNaN(new Date(item.created_at).getTime()));
+        payments = allMerchantPayments.slice(0, 10);
       })
       .catch((error: any) => {
         if (active) failure = error?.message || "Merchant payment history is unavailable.";
@@ -76,6 +100,15 @@
   {:else}
     <p class="sales-muted">No merchant payments received yet. Share your QR code or merchant code to get started.</p>
   {/if}
+  <div class="sales-summary" aria-label="Merchant sales summary">
+    {#each summaries as summary (summary.label)}
+      <article class="sales-stat">
+        <span>{summary.label}</span>
+        <strong>{money(summary.total)}</strong>
+        <small>{summary.count} {summary.count === 1 ? "payment" : "payments"} · Avg. {money(summary.average)}</small>
+      </article>
+    {/each}
+  </div>
 </section>
 
 <style>
@@ -84,6 +117,11 @@
   .sales-heading h4{font-size:14px;margin:0}
   .sales-heading p,.sales-muted{font-size:12px;color:#64748b;margin:5px 0 0}
   .sales-heading span{font-size:10px;color:#64748b;background:#f1f5f9;border-radius:20px;padding:4px 8px;white-space:nowrap}
+  .sales-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:12px 0 16px}
+  .sales-stat{min-width:0;border:1px solid #e2e8f0;border-radius:10px;padding:11px;background:#f8fafc;display:flex;flex-direction:column;gap:5px}
+  .sales-stat span{font-size:10px;color:#64748b;font-weight:700}
+  .sales-stat strong{font-size:17px;color:#0f172a;overflow-wrap:anywhere}
+  .sales-stat small{font-size:10px;color:#64748b;line-height:1.4}
   .sales-list{display:flex;flex-direction:column}
   .sales-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid #e2e8f0;min-width:0}
   .sales-mark{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:#ecfdf5;color:#047857;font-weight:800;flex:none}
@@ -93,5 +131,5 @@
   .sales-row>strong{font-size:12px;color:#047857;white-space:nowrap}
   .sales-receipt{border:1px solid #cbd5e1;border-radius:7px;background:#fff;color:#0f172a;padding:7px 9px;font-size:10px;font-weight:750;cursor:pointer;white-space:nowrap}
   .sales-error{font-size:12px;color:#991b1b}
-  @media(max-width:560px){.sales-row{flex-wrap:wrap}.sales-detail{min-width:calc(100% - 44px)}.sales-row>strong{margin-left:40px}}
+  @media(max-width:560px){.sales-summary{grid-template-columns:1fr}.sales-stat{padding:10px}.sales-row{flex-wrap:wrap}.sales-detail{min-width:calc(100% - 44px)}.sales-row>strong{margin-left:40px}}
 </style>
