@@ -4,7 +4,7 @@
   type Payment = { id:string; kind:string; provider:string; amount:number; fee?:number; currency:string; destination:string; reference:string; description?:string; status:string; provider_ref?:string; provider_receipt?:string; failure_reason?:string; settled_at?:string; created_at:string; updated_at:string };
   type PaymentEvent = { from?:string; to:string; reason?:string; created_at:string };
   const apiBase = (import.meta.env.VITE_API_BASE_URL || "http://localhost:8080").replace(/\/$/, "");
-  const cardspaceUrl = (import.meta.env.VITE_CARDSPACE_URL || "").trim().replace(/\/$/, "");
+  const cardspaceUrl = (import.meta.env.VITE_CARDSPACE_URL || "https://card-application-api-production.up.railway.app").trim().replace(/\/$/, "");
   const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || "";
   const supabaseKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || "";
   const supabase = supabaseUrl && supabaseKey ? createClient(supabaseUrl, supabaseKey) : null;
