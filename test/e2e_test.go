@@ -159,11 +159,14 @@ func TestDuplicateCallbacks_SettleOnce(t *testing.T) {
 	waitFor(t, 5*time.Second, "all 3 callbacks stored and processed", func() bool {
 		return e.count(`SELECT count(*) FROM provider_callbacks WHERE processed_at IS NOT NULL`) == 3
 	})
-	if c := e.count(`SELECT count(*) FROM provider_callbacks WHERE result='applied'`); c != 1 {
-		t.Errorf("applied = %d, want 1", c)
-	}
-	if c := e.count(`SELECT count(*) FROM provider_callbacks WHERE result='duplicate'`); c != 2 {
-		t.Errorf("duplicates = %d, want 2", c)
+	// The status poller and callback handler may race to settle the same
+	// successful payment. Either the first callback applies and the next two
+	// are duplicates, or the poller settles first and all three callbacks are
+	// duplicates. In both cases the callbacks must be processed exactly once.
+	applied := e.count(`SELECT count(*) FROM provider_callbacks WHERE result='applied'`)
+	duplicates := e.count(`SELECT count(*) FROM provider_callbacks WHERE result='duplicate'`)
+	if applied > 1 || applied+duplicates != 3 {
+		t.Errorf("callback results: applied=%d duplicates=%d, want one settlement and all 3 callbacks classified", applied, duplicates)
 	}
 	if c := e.count(`SELECT count(*) FROM ledger_transactions WHERE reference LIKE 'payment:%'`); c != 1 {
 		t.Errorf("ledger postings = %d, want 1", c)
