@@ -16,6 +16,8 @@ type Config struct {
 	CORSOrigins            string // comma-separated dashboard origins
 	SupabaseURL            string
 	SupabasePublishableKey string
+	CardspaceURL string
+	CardspaceServiceSecret string
 	DatabaseURL            string
 	RedisURL               string // optional; empty disables Redis (Postgres stays source of truth)
 	AdminToken             string
@@ -65,6 +67,8 @@ func Load() Config {
 		CORSOrigins:            env("CORS_ORIGINS", "*"),
 		SupabaseURL:            env("SUPABASE_URL", ""),
 		SupabasePublishableKey: env("SUPABASE_PUBLISHABLE_KEY", ""),
+		CardspaceURL: strings.TrimRight(env("CARDSPACE_URL", "https://card-application-api-production.up.railway.app"), "/"),
+		CardspaceServiceSecret: env("CARDSPACE_SERVICE_SECRET", ""),
 		DatabaseURL:            env("DATABASE_URL", "postgres://payflow:payflow@localhost:5432/payflow?sslmode=disable"),
 		RedisURL:               env("REDIS_URL", ""),
 		AdminToken:             env("ADMIN_TOKEN", "dev-admin-token"),
