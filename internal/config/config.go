@@ -16,8 +16,8 @@ type Config struct {
 	CORSOrigins            string // comma-separated dashboard origins
 	SupabaseURL            string
 	SupabasePublishableKey string
-	CardspaceURL            string
-	CardspaceServiceSecret  string
+	CardspaceURL           string
+	CardspaceServiceSecret string
 	DatabaseURL            string
 	RedisURL               string // optional; empty disables Redis (Postgres stays source of truth)
 	AdminToken             string
