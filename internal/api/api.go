@@ -59,6 +59,7 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("GET /v1/balance", s.merchant(s.balance))
 	mux.Handle("GET /v1/wallet/entries", s.merchant(s.walletEntries))
 	mux.Handle("GET /v1/cardspace/dashboard", s.merchant(s.cardspaceDashboard))
+	mux.Handle("POST /v1/cardspace/proxy", s.merchant(s.cardspaceProxy))
 	mux.Handle("POST /v1/webhook-endpoints", s.merchant(s.createEndpoint))
 	mux.Handle("GET /v1/webhook-endpoints", s.merchant(s.listEndpoints))
 	mux.Handle("GET /v1/webhook-deliveries", s.merchant(s.listDeliveries))
