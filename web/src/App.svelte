@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import { createClient } from "@supabase/supabase-js";
+  import CardspaceControls from "./lib/CardspaceControls.svelte";
   type Payment = { id:string; kind:string; provider:string; amount:number; fee?:number; currency:string; destination:string; reference:string; description?:string; status:string; provider_ref?:string; provider_receipt?:string; failure_reason?:string; settled_at?:string; created_at:string; updated_at:string };
   type PaymentEvent = { from?:string; to:string; reason?:string; created_at:string };
   const apiBase = (import.meta.env.VITE_API_BASE_URL || "http://localhost:8080").replace(/\/$/, "");
@@ -111,6 +112,9 @@
     catch(e:any){error=e.message;}
     finally{cardspaceLoading=false;}
   }
+  async function cardspaceOperation(method:string,path:string,body:unknown={},idempotencyKey?:string){
+    return request("/v1/cardspace/proxy",{method:"POST",body:JSON.stringify({method,path,body,idempotency_key:idempotencyKey||""})});
+  }
   async function openPayment(id:string){
     error=""; notice=""; detailLoading=true; selectedPayment=null; paymentEvents=[]; page="detail";
     try { const result=await request("/v1/payments/"+id); selectedPayment=result.payment||null; paymentEvents=result.events||[]; }
@@ -199,6 +203,7 @@
         <div class="welcome"><div><h2>Your Cardspace account.</h2><p>It uses your verified PayFlow identity. There is no separate Cardspace sign-up or sign-in.</p></div><button class="refresh" onclick={loadCardspace} disabled={cardspaceLoading}>↻ Refresh Cardspace</button></div>
         {#if cardspaceLoading && !cardspaceDashboard}<section class="panel"><p class="empty">Preparing your Cardspace account…</p></section>
         {:else if cardspaceDashboard}
+          <CardspaceControls perform={cardspaceOperation} onRefresh={loadCardspace} cards={cardspaceDashboard.cards||[]} />
           <section class="stats">
             <article class="stat"><div class="stat-head">Cardspace wallet <span>◉</span></div><strong>{new Intl.NumberFormat("en-KE",{style:"currency",currency:"KES"}).format(cardspaceDashboard.wallet?.balance||0)}</strong><small>{cardspaceDashboard.wallet?.frozen?"Wallet frozen":"Wallet active"} · Cardspace ledger</small></article>
             <article class="stat"><div class="stat-head">Cards <span>▣</span></div><strong>{cardspaceDashboard.cards?.length||0}</strong><small>Cards linked to your PayFlow identity</small></article>
