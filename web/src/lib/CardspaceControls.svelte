@@ -53,7 +53,7 @@
 </script>
 
 <section class="cs-actions">
-  <div class="cs-heading"><div><span class="cs-kicker">CARDSPACE CONTROLS</span><h3>Manage your cards and wallet</h3><p>These actions run on Cardspace using your PayFlow sign-in.</p></div></div>
+  <div class="cs-heading"><div><span class="cs-kicker">ACCOUNT CONTROLS</span><h3>Manage your cards and wallet</h3><p>Manage cards, wallet transfers and your transaction PIN.</p></div></div>
   {#if failure}<p class="cs-alert cs-error">{failure}</p>{/if}
   {#if message}<p class="cs-alert cs-success">{message}</p>{/if}
   <div class="cs-grid">
