@@ -4,6 +4,7 @@
   type Payment = { id:string; kind:string; provider:string; amount:number; fee?:number; currency:string; destination:string; reference:string; description?:string; status:string; provider_ref?:string; provider_receipt?:string; failure_reason?:string; settled_at?:string; created_at:string; updated_at:string };
   type PaymentEvent = { from?:string; to:string; reason?:string; created_at:string };
   const apiBase = (import.meta.env.VITE_API_BASE_URL || "http://localhost:8080").replace(/\/$/, "");
+  const cardspaceUrl = (import.meta.env.VITE_CARDSPACE_URL || "https://card-application-api-production.up.railway.app").trim().replace(/\/$/, "");
   const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || "";
   const supabaseKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || "";
   const supabase = supabaseUrl && supabaseKey ? createClient(supabaseUrl, supabaseKey) : null;
@@ -144,13 +145,14 @@
     <button class:active={page==="overview"} onclick={()=>page="overview"}><span>▦</span> Overview</button>
     <button class:active={page==="payments"} onclick={()=>page="payments"}><span>⇄</span> Payments</button>
     <button class:active={page==="new"} onclick={()=>page="new"}><span>＋</span> New payment</button>
+    <button class:active={page==="cards"} onclick={()=>page="cards"}><span>▣</span> Cards & Wallet</button>
     <p class="nav-label">DEVELOPERS</p>
     <button class:active={page==="webhooks"} onclick={()=>page="webhooks"}><span>⌘</span> Webhooks</button>
     <button class:active={page==="deliveries"} onclick={()=>page="deliveries"}><span>↗</span> Deliveries</button>
     <div class="side-bottom"><div class="secure"><span>✓</span><div><b>Secure by design</b><small>Token-based API access</small></div></div><button class="signout" onclick={signOut}>↪ Sign out</button></div>
   </aside>
   <main class="main">
-    <header class="topbar"><div><span class="eyebrow">MERCHANT CONSOLE</span><h1>{page==="new"?"Create payment":page==="payments"?"Payments":page==="webhooks"?"Webhook endpoints":page==="deliveries"?"Webhook deliveries":page==="detail"?"Payment details":"Overview"}</h1></div><div class="top-actions"><span class="status-pill"><i></i> API workspace</span><button class="refresh" onclick={refresh} disabled={!token||loading}>↻ Refresh</button><span class="avatar user">M</span></div></header>
+    <header class="topbar"><div><span class="eyebrow">MERCHANT CONSOLE</span><h1>{page==="new"?"Create payment":page==="payments"?"Payments":page==="cards"?"Cards & Wallet":page==="webhooks"?"Webhook endpoints":page==="deliveries"?"Webhook deliveries":page==="detail"?"Payment details":"Overview"}</h1></div><div class="top-actions"><span class="status-pill"><i></i> API workspace</span><button class="refresh" onclick={refresh} disabled={!token||loading}>↻ Refresh</button><span class="avatar user">M</span></div></header>
     {#if !saved}
       {#if !authReady}
         <section class="connect card"><div class="connect-icon">⌁</div><h2>Loading PayFlow…</h2><p>Checking your secure session.</p></section>
@@ -185,6 +187,24 @@
         <section class="panel form-panel"><div class="panel-head"><div><h3>Payment request</h3><p>Create a collection or payout using your merchant account.</p></div></div><form onsubmit={(e)=>{e.preventDefault();createPayment();}}><div class="field-grid"><label>Payment type<select bind:value={kind}><option value="collection">Collection — receive money</option><option value="payout">Payout — send money</option></select></label><label>Provider<select bind:value={provider}><option value="mpesa">M-Pesa</option><option value="bank">Bank</option></select></label><label>Amount (KES)<input type="number" min="1" step="0.01" bind:value={amount} required /></label><label>Destination<input bind:value={destination} placeholder={provider==="mpesa"?"2547XXXXXXXX":"Account / destination"} required /></label><label class="wide">Reference (optional)<input bind:value={reference} maxlength="64" placeholder="Invoice or order reference" /></label></div><div class="form-note">Amounts are sent to the API in minor units (cents). Each request receives a unique idempotency key.</div><button class="primary" type="submit">Submit payment request →</button></form></section>
       {:else if page==="payments"}
         <section class="panel"><div class="panel-head"><div><h3>All payments</h3><p>Latest 50 transactions for this merchant. Select a payment to inspect its receipt and timeline.</p></div><button class="primary small" onclick={()=>page="new"}>＋ New payment</button></div>{@render PaymentTable({payments, money, date, openPayment})}</section>
+      {:else if page==="cards"}
+        <div class="welcome"><div><h2>Cards and everyday wallet tools.</h2><p>Access Cardspace from your PayFlow navigation without mixing the two financial ledgers.</p></div>{#if cardspaceUrl}<a class="primary" href={cardspaceUrl} target="_blank" rel="noopener noreferrer">Open Cardspace ↗</a>{:else}<span class="badge">Service URL not configured</span>{/if}</div>
+        <section class="stats">
+          <article class="stat"><div class="stat-head">Card controls <span>▣</span></div><strong>Manage</strong><small>View, activate and deactivate your cards in Cardspace.</small></article>
+          <article class="stat"><div class="stat-head">Spending controls <span>⌁</span></div><strong>Set limits</strong><small>Review card limits and approval requests.</small></article>
+          <article class="stat"><div class="stat-head">Wallet activity <span>⇄</span></div><strong>Track</strong><small>Review Cardspace wallet transfers and statements.</small></article>
+          <article class="stat"><div class="stat-head">Account security <span>✓</span></div><strong>Protect</strong><small>Use Cardspace security settings and notifications.</small></article>
+        </section>
+        <section class="panel">
+          <div class="panel-head"><div><h3>Cardspace service</h3><p>Card management and wallet services are provided by the separate Cardspace application.</p></div></div>
+          {#if cardspaceUrl}
+            <p class="form-note">Open Cardspace in a new tab and sign in with your Cardspace account. Your PayFlow session is not shared with Cardspace yet.</p>
+            <a class="primary" href={cardspaceUrl} target="_blank" rel="noopener noreferrer">Continue to Cardspace →</a>
+          {:else}
+            <div class="alert error">Cardspace has not been connected to this dashboard yet. Set <code>VITE_CARDSPACE_URL</code> to the public HTTPS URL of the Cardspace Go service, then rebuild the dashboard.</div>
+          {/if}
+          <div class="form-note">Important: Cardspace wallet transfers remain within Cardspace. PayFlow payment collections, payouts and ledger entries remain in PayFlow. This navigation integration does not combine balances or move money between the two systems.</div>
+        </section>
       {:else if page==="detail"}
         <section class="panel detail-panel">
           <div class="panel-head"><div><h3>Payment details</h3><p>Provider confirmation, receipt information and the payment audit trail.</p></div><button class="text-btn" onclick={()=>page="payments"}>← Back to payments</button></div>
