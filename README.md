@@ -279,3 +279,8 @@ npm run dev
 Set `VITE_API_BASE_URL` to the reachable PayFlow API URL. Configure `CORS_ORIGINS` on the API as a comma-separated list of exact dashboard origins. The default wildcard is intended for local development only.
 
 For Vercel, set the project root directory to `web`, configure `VITE_API_BASE_URL`, and deploy the dashboard separately from the Go API.
+
+
+## Cardspace identity bridge
+
+The merchant dashboard can load Cardspace wallet, card, transfer-history, and notification data using the verified PayFlow Supabase identity. Configure `CARDSPACE_URL` and a server-only `CARDSPACE_SERVICE_SECRET` on the PayFlow API; set the same value as `PAYFLOW_SERVICE_SECRET` on Cardspace. See [the integration guide](docs/cardspace-integration.md) for rollout steps and the separate-ledger security boundary. Do not expose either service secret in frontend environment variables.
