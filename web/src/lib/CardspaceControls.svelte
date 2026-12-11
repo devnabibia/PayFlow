@@ -20,14 +20,14 @@
   async function run(action: () => Promise<any>, success: string) {
     busy = true; message = ""; failure = "";
     try { await action(); message = success; await onRefresh(); }
-    catch (e: any) { failure = e?.message || "Cardspace operation failed."; }
+    catch (e: any) { failure = e?.message || "Wallet operation failed."; }
     finally { busy = false; }
   }
   function createCard() {
     return run(async () => {
       await perform("POST", "/api/v1/cards", { label: cardLabel.trim(), card_no: cardNumber.trim() });
       cardLabel = ""; cardNumber = "";
-    }, "Cardspace card record created.");
+    }, "Card created.");
   }
   function changeCardStatus(id: number, active: boolean) {
     return run(() => perform("POST", `/api/v1/cards/${id}/${active ? "deactivate" : "activate"}`), active ? "Card deactivated." : "Card activated.");
@@ -39,7 +39,7 @@
         recipient_email: recipient.trim(), amount: Math.round(Number(amount)), memo: memo.trim(), pin
       }, crypto.randomUUID());
       recipient = ""; memo = ""; pin = "";
-    }, "Cardspace wallet transfer submitted.");
+    }, "Wallet transfer submitted.");
   }
   function savePin() {
     return run(async () => {
@@ -48,23 +48,23 @@
     }, "Cardspace transaction PIN saved.");
   }
   function markAllRead() {
-    return run(() => perform("POST", "/api/v1/notifications/read-all"), "All Cardspace notifications marked as read.");
+    return run(() => perform("POST", "/api/v1/notifications/read-all"), "All notifications marked as read.");
   }
 </script>
 
 <section class="cs-actions">
-  <div class="cs-heading"><div><span class="cs-kicker">CARDSPACE CONTROLS</span><h3>Manage your cards and wallet</h3><p>These actions run on Cardspace using your PayFlow sign-in.</p></div></div>
+  <div class="cs-heading"><div><span class="cs-kicker">CARDS & WALLET</span><h3>Manage your cards and wallet</h3><p>Manage your cards, wallet and notifications.</p></div></div>
   {#if failure}<p class="cs-alert cs-error">{failure}</p>{/if}
   {#if message}<p class="cs-alert cs-success">{message}</p>{/if}
   <div class="cs-grid">
     <form class="cs-panel" onsubmit={(e)=>{e.preventDefault();createCard();}}>
-      <h4>Create a card record</h4><p>Creates a Cardspace card record, not a Visa or Mastercard.</p>
+      <h4>Create a card record</h4><p>Creates an account card record. It is not a Visa or Mastercard payment card.</p>
       <label>Card label<input bind:value={cardLabel} maxlength="100" placeholder="e.g. Everyday card" required /></label>
       <label>Card number / identifier<input bind:value={cardNumber} maxlength="32" placeholder="Unique Cardspace identifier" required /></label>
       <button disabled={busy || !cardLabel.trim() || !cardNumber.trim()}>Create card</button>
     </form>
     <form class="cs-panel" onsubmit={(e)=>{e.preventDefault();sendTransfer();}}>
-      <h4>Send wallet transfer</h4><p>Transfers Cardspace ledger funds to another Cardspace account.</p>
+      <h4>Send wallet transfer</h4><p>Transfers wallet funds to another account on this platform.</p>
       <label>Recipient email<input type="email" bind:value={recipient} placeholder="recipient@example.com" required /></label>
       <label>Amount (KES)<input type="number" min="1" max="70000" step="1" bind:value={amount} required /></label>
       <label>Memo (optional)<input bind:value={memo} maxlength="140" placeholder="What is this for?" /></label>
@@ -78,8 +78,8 @@
       <button disabled={busy || !/^\d{6}$/.test(newPin)}>Save transaction PIN</button>
     </form>
     <div class="cs-panel cs-manage">
-      <h4>Card status</h4><p>Activate or deactivate one of your Cardspace cards below.</p>
-      {#each cards as card}<div class="cs-card-row"><span><b>{card.label}</b><small>{card.card_no} · {card.status}</small></span><button type="button" class="cs-secondary" onclick={()=>changeCardStatus(card.id,card.status==="ACTIVE")} disabled={busy}>{card.status==="ACTIVE"?"Deactivate":"Activate"}</button></div>{:else}<p class="cs-muted">No Cardspace cards are linked yet.</p>{/each}
+      <h4>Card status</h4><p>Activate or deactivate one of your cards below.</p>
+      {#each cards as card}<div class="cs-card-row"><span><b>{card.label}</b><small>{card.card_no} · {card.status}</small></span><button type="button" class="cs-secondary" onclick={()=>changeCardStatus(card.id,card.status==="ACTIVE")} disabled={busy}>{card.status==="ACTIVE"?"Deactivate":"Activate"}</button></div>{:else}<p class="cs-muted">You have no cards yet.</p>{/each}
       <button type="button" class="cs-secondary" onclick={markAllRead} disabled={busy}>Mark all notifications read</button>
     </div>
   </div>
