@@ -15,8 +15,8 @@ import (
 )
 
 type supabaseUser struct {
-	ID    string `json:"id"`
-	Email string `json:"email"`
+	ID               string `json:"id"`
+	Email            string `json:"email"`
 	EmailConfirmedAt string `json:"email_confirmed_at"`
 }
 
