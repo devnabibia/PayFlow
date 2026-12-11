@@ -7,3 +7,37 @@
 /* Payment receipt and audit timeline */
 .payment-link{border:0;background:transparent;padding:0;color:#315fbd;font:700 12px 'DM Sans';cursor:pointer;text-align:left}.payment-link:hover{text-decoration:underline}.detail-panel{margin-top:25px}.detail-summary{display:flex;align-items:center;justify-content:space-between;padding:22px;background:#f7f9fd;border:1px solid #e8edf5;border-radius:13px;margin-bottom:20px}.detail-summary strong,.detail-summary small{display:block}.detail-summary strong{font:800 28px Manrope;margin:5px 0;color:#17233b}.detail-summary small{color:#8290a7;font-size:11px}.detail-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 22px;border:1px solid #e9edf4;border-radius:12px;padding:8px 18px}.detail-grid>div{padding:13px 0;border-bottom:1px solid #edf0f5;min-width:0}.detail-grid small,.detail-grid b{display:block}.detail-grid small{font-size:10px;color:#8290a7;margin-bottom:6px}.detail-grid b{font-size:11px;overflow-wrap:anywhere;color:#263650}.receipt-value{color:#177b5b!important}.detail-description{font-size:12px;color:#65748d;margin:16px 0}.timeline-heading{margin:26px 0 12px}.timeline-heading h3{font:800 15px Manrope;margin:0 0 5px}.timeline-heading p{font-size:11px;color:#8390a5;margin:0}.timeline{border-left:2px solid #e5eaf2;margin:8px 0 20px 7px;padding:0 0 0 20px}.timeline-item{position:relative;padding:0 0 20px}.timeline-item:last-child{padding-bottom:0}.timeline-dot{position:absolute;width:12px;height:12px;border-radius:50%;background:#9aa8bd;border:2px solid #fff;box-shadow:0 0 0 2px #dce3ee;left:-27px;top:2px}.timeline-dot.timeline-success{background:#27b487;box-shadow:0 0 0 2px #bfe9da}.timeline-dot.timeline-failed{background:#df6666;box-shadow:0 0 0 2px #f3caca}.timeline-item b,.timeline-item small{display:block}.timeline-item b{font-size:12px;text-transform:capitalize}.timeline-item small{font-size:10px;color:#8491a6;margin-top:4px}.secondary-action{border:1px solid #dfe6f0;background:#fff;color:#435675;border-radius:9px;padding:10px 13px;font:600 11px 'DM Sans';cursor:pointer}.secondary-action:hover{background:#f6f8fc}@media(max-width:700px){.detail-grid{grid-template-columns:1fr}}
 
+
+/* Compact, smooth sign-out control */
+.sidebar .signout {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: auto;
+  padding: 7px 10px;
+  margin-top: 10px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: #aab6ce;
+  font: 600 10px 'DM Sans';
+  transition: background-color .18s ease, color .18s ease, border-color .18s ease, transform .18s ease;
+}
+.sidebar .signout:hover {
+  background: #26385d;
+  border-color: #35496f;
+  color: #fff;
+  transform: translateY(-1px);
+}
+.sidebar .signout:active { transform: translateY(0); }
+.sidebar .signout:focus-visible { outline: 2px solid #8eafff; outline-offset: 2px; }
+@media(max-width:720px) {
+  .sidebar .signout {
+    display: flex;
+    width: 100%;
+    padding: 9px 0;
+    border-color: transparent;
+    font-size: 0;
+  }
+}
