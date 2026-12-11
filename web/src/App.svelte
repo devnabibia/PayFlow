@@ -200,6 +200,7 @@
         <div class="welcome"><div><h2>Your Cardspace account.</h2><p>It uses your verified PayFlow identity. There is no separate Cardspace sign-up or sign-in.</p></div><button class="refresh" onclick={loadCardspace} disabled={cardspaceLoading}>↻ Refresh Cardspace</button></div>
         {#if cardspaceLoading && !cardspaceDashboard}<section class="panel"><p class="empty">Preparing your Cardspace account…</p></section>
         {:else if cardspaceDashboard}
+          <CardspaceControls perform={cardspaceOperation} onRefresh={loadCardspace} cards={cardspaceDashboard.cards||[]} />
           <section class="stats">
             <article class="stat"><div class="stat-head">Cardspace wallet <span>◉</span></div><strong>{new Intl.NumberFormat("en-KE",{style:"currency",currency:"KES"}).format(cardspaceDashboard.wallet?.balance||0)}</strong><small>{cardspaceDashboard.wallet?.frozen?"Wallet frozen":"Wallet active"} · Cardspace ledger</small></article>
             <article class="stat"><div class="stat-head">Cards <span>▣</span></div><strong>{cardspaceDashboard.cards?.length||0}</strong><small>Cards linked to your PayFlow identity</small></article>
