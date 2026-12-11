@@ -112,7 +112,10 @@
     catch(e:any){error=e.message;}
     finally{cardspaceLoading=false;}
   }
-  async function cardspaceOperation(method:string,path:string,body:unknown={},idempotencyKey?:string){\n    return request("/v1/cardspace/proxy",{method:"POST",body:JSON.stringify({method,path,body,idempotency_key:idempotencyKey||""})});\n  }\n  async function openPayment(id:string){
+  async function cardspaceOperation(method:string,path:string,body:unknown={},idempotencyKey?:string){
+    return request("/v1/cardspace/proxy",{method:"POST",body:JSON.stringify({method,path,body,idempotency_key:idempotencyKey||""})});
+  }
+  async function openPayment(id:string){
     error=""; notice=""; detailLoading=true; selectedPayment=null; paymentEvents=[]; page="detail";
     try { const result=await request("/v1/payments/"+id); selectedPayment=result.payment||null; paymentEvents=result.events||[]; }
     catch(e:any){error=e.message;page="payments";}
