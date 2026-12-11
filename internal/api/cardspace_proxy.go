@@ -11,17 +11,17 @@ import (
 )
 
 type cardspaceProxyInput struct {
-	Method         string          \`json:"method"\`
-	Path           string          \`json:"path"\`
-	Body           json.RawMessage \`json:"body"\`
-	IdempotencyKey string          \`json:"idempotency_key"\`
+	Method         string          `json:"method"`
+	Path           string          `json:"path"`
+	Body           json.RawMessage `json:"body"`
+	IdempotencyKey string          `json:"idempotency_key"`
 }
 
-var cardspaceCardPath = regexp.MustCompile(\`^/api/v1/cards/[0-9]+(?:/(?:activate|deactivate|limit))?$\`)
-var cardspaceTransferReceiptPath = regexp.MustCompile(\`^/api/v1/wallet/transfers/[0-9]+/receipt$\`)
-var cardspaceNotificationPath = regexp.MustCompile(\`^/api/v1/notifications/[0-9]+/read$\`)
-var cardspaceTransactionPath = regexp.MustCompile(\`^/api/v1/transactions/[0-9]+$\`)
-var cardspaceSessionPath = regexp.MustCompile(\`^/api/v1/wallet/sessions/[A-Za-z0-9_-]+$\`)
+var cardspaceCardPath = regexp.MustCompile(`^/api/v1/cards/[0-9]+(?:/(?:activate|deactivate|limit))?$`)
+var cardspaceTransferReceiptPath = regexp.MustCompile(`^/api/v1/wallet/transfers/[0-9]+/receipt$`)
+var cardspaceNotificationPath = regexp.MustCompile(`^/api/v1/notifications/[0-9]+/read$`)
+var cardspaceTransactionPath = regexp.MustCompile(`^/api/v1/transactions/[0-9]+$`)
+var cardspaceSessionPath = regexp.MustCompile(`^/api/v1/wallet/sessions/[A-Za-z0-9_-]+$`)
 
 func allowedCardspaceOperation(method, path string) bool {
 	if strings.Contains(path, "..") || strings.Contains(path, "//") || strings.ContainsAny(path, "\\\x00") {
