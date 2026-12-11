@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import { createClient } from "@supabase/supabase-js";
+  import CardspaceControls from "./lib/CardspaceControls.svelte";
   type Payment = { id:string; kind:string; provider:string; amount:number; fee?:number; currency:string; destination:string; reference:string; description?:string; status:string; provider_ref?:string; provider_receipt?:string; failure_reason?:string; settled_at?:string; created_at:string; updated_at:string };
   type PaymentEvent = { from?:string; to:string; reason?:string; created_at:string };
   const apiBase = (import.meta.env.VITE_API_BASE_URL || "http://localhost:8080").replace(/\/$/, "");
@@ -111,7 +112,7 @@
     catch(e:any){error=e.message;}
     finally{cardspaceLoading=false;}
   }
-  async function openPayment(id:string){
+  async function cardspaceOperation(method:string,path:string,body:unknown={},idempotencyKey?:string){\n    return request("/v1/cardspace/proxy",{method:"POST",body:JSON.stringify({method,path,body,idempotency_key:idempotencyKey||""})});\n  }\n  async function openPayment(id:string){
     error=""; notice=""; detailLoading=true; selectedPayment=null; paymentEvents=[]; page="detail";
     try { const result=await request("/v1/payments/"+id); selectedPayment=result.payment||null; paymentEvents=result.events||[]; }
     catch(e:any){error=e.message;page="payments";}
