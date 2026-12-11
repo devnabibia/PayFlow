@@ -13,7 +13,6 @@
   let cardNumber = $state("");
   let merchant = $state<any>(null);
   let businessName = $state("");
-  let merchantCode = $state("");
   let payCode = $state("");
   let payMerchantName = $state("");
   let payAmount = $state("100");
@@ -73,7 +72,7 @@
     } catch (e: any) { failure = e?.message || "Merchant could not be found."; }
   }
   function payMerchant() {
-    if (!payMerchantName || !/^PF-[A-F0-9]{12}$/i.test(payCode.trim()) || !/^\\d{6}$/.test(payPin) || Number(payAmount) < 1) {
+    if (!payMerchantName || !/^PF-[A-F0-9]{12}$/i.test(payCode.trim()) || !/^\d{6}$/.test(payPin) || Number(payAmount) < 1) {
       failure = "Find a valid merchant first, then enter an amount and your six-digit PIN."; return;
     }
     return run(async () => {
@@ -116,7 +115,7 @@
       <label>Amount (KES)<input type="number" min="1" max="70000" step="1" bind:value={payAmount} required /></label>
       <label>Reference (optional)<input bind:value={payMemo} maxlength="140" placeholder="Invoice or order number" /></label>
       <label>Six-digit transaction PIN<input type="password" inputmode="numeric" maxlength="6" bind:value={payPin} placeholder="••••••" required /></label>
-      <button disabled={busy || !payMerchantName || !/^\\d{6}$/.test(payPin) || Number(payAmount)<1}>Pay merchant</button>
+      <button disabled={busy || !payMerchantName || !/^\d{6}$/.test(payPin) || Number(payAmount)<1}>Pay merchant</button>
     </form>
   </div>
   <div class="cs-grid">
