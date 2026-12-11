@@ -1,5 +1,6 @@
 <script lang="ts">
   import QRCode from "qrcode";
+  import MerchantSales from "./MerchantSales.svelte";
   import { onDestroy } from "svelte";
   type Props = {
     perform: (method: string, path: string, body?: unknown, idempotencyKey?: string) => Promise<any>;
@@ -31,6 +32,7 @@
   let busy = $state(false);
   let message = $state("");
   let failure = $state("");
+  let salesRefreshKey = $state(0);
 
   $effect(() => {
     let active = true;
@@ -101,7 +103,7 @@
 
   async function run(action: () => Promise<any>, success: string) {
     busy = true; message = ""; failure = "";
-    try { await action(); message = success; await onRefresh(); }
+    try { await action(); message = success; await onRefresh(); salesRefreshKey += 1; }
     catch (e: any) { failure = e?.message || "Wallet operation failed."; }
     finally { busy = false; }
   }
@@ -187,6 +189,7 @@
       <button disabled={busy || !payMerchantName || !/^\d{6}$/.test(payPin) || Number(payAmount)<1}>Pay merchant</button>
     </form>
   </div>
+  {#if merchant}<MerchantSales {perform} refreshKey={salesRefreshKey} />{/if}
   <div class="cs-grid">
     <form class="cs-panel" onsubmit={(e)=>{e.preventDefault();createCard();}}>
       <h4>Create a card record</h4><p>Creates an account card record. It is not a Visa or Mastercard payment card.</p>
