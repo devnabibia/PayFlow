@@ -14,6 +14,7 @@ type cardspaceProxyInput struct {
 	Method string          `json:"method"`
 	Path   string          `json:"path"`
 	Body   json.RawMessage `json:"body"`
+	IdempotencyKey string `json:"idempotency_key"`
 }
 
 var cardspaceCardPath = regexp.MustCompile(`^/api/v1/cards/[0-9]+(?:/(?:activate|deactivate|limit))?$`)
@@ -83,6 +84,7 @@ func (s *Server) cardspaceProxy(w http.ResponseWriter, r *http.Request, _ string
 		"method": in.Method,
 		"path": in.Path,
 		"body": in.Body,
+		"idempotency_key": in.IdempotencyKey,
 	})
 	if err != nil {
 		writeErr(w, http.StatusInternalServerError, "internal_error", "could not prepare Cardspace operation")
