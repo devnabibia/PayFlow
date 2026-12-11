@@ -167,7 +167,7 @@
       <h4>Merchant account</h4>
       {#if merchant}
         <p>Your business can receive payments directly into its Cardspace wallet.</p>
-        <div class="cs-merchant-code"><small>BUSINESS</small><b>{merchant.business_name}</b><small>MERCHANT CODE</small><strong>{merchant.merchant_code}</strong><small>SCAN TO PAY</small>{#if merchantQr}<img class="cs-merchant-qr" src={merchantQr} alt="QR code for {merchant.business_name}" />{:else}<p class="cs-muted">QR code is being prepared.</p>{/if}<small>MERCHANT CODE</small><strong>{merchant.merchant_code}</strong></div>
+        <div class="cs-merchant-code"><small>BUSINESS</small><b>{merchant.business_name}</b><small>SCAN TO PAY</small>{#if merchantQr}<img class="cs-merchant-qr" src={merchantQr} alt="QR code for {merchant.business_name}" />{:else}<p class="cs-muted">QR code is being prepared.</p>{/if}<small>MERCHANT CODE</small><strong>{merchant.merchant_code}</strong></div>
       {:else}
         <p>Register your business to receive payments from PayFlow customers.</p>
         <label>Business name<input bind:value={businessName} maxlength="100" placeholder="e.g. Nabibia Stores" /></label>
