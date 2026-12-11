@@ -189,7 +189,7 @@
       <button disabled={busy || !payMerchantName || !/^\d{6}$/.test(payPin) || Number(payAmount)<1}>Pay merchant</button>
     </form>
   </div>
-  {#if merchant}<MerchantSales {perform} refreshKey={salesRefreshKey} />{/if}
+  {#if merchant}<MerchantSales {perform} refreshKey={salesRefreshKey} businessName={merchant.business_name} />{/if}
   <div class="cs-grid">
     <form class="cs-panel" onsubmit={(e)=>{e.preventDefault();createCard();}}>
       <h4>Create a card record</h4><p>Creates an account card record. It is not a Visa or Mastercard payment card.</p>
